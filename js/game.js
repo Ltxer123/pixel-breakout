@@ -243,6 +243,8 @@ function hitBrick(k,src){
   G.ghosts.push({x:k.x,y:k.y,w:k.w,h:k.h,
    life:CFG.JUICE.ghostFrames/60, max:CFG.JUICE.ghostFrames/60});
   spawnChunks(k,src);
+  G.rings.push({x:k.x+k.w/2,y:k.y+k.h/2,r:3,life:0.22,max:0.22});
+  for(let i=0;i<3;i++){ G.parts.push({x:k.x+k.w/2,y:k.y+k.h/2,vx:(Math.random()*2-1)*140,vy:(Math.random()*2-1)*140,life:0.25,color:"#ffffff"}); }
   burst(k);
   if(Math.random()<CFG.POWER_CHANCE) dropPower(k);
   AudioSys.brick(G.combo);
@@ -554,7 +556,7 @@ function applyPick(id){
   }
  }
  else if(id==='laser'){ G.paddle.laser=true; G.paddle.laserT=0.3; }
- else if(id==='fire'){ G.fireLevel=true; }
+ else if(id==='fire'){ G.fireLevel=true; for(const b of G.balls){ b.fire=true; } }
  else if(id==='slow'){ G.speedFactor=Math.max(0.76,G.speedFactor-0.08); }
  G.paddle.wTarget=CFG.PADDLE.w*(G.paddle.widePerm?1.5:1)*(1+0.2*G.picks.wide);
  AudioSys.buy();
