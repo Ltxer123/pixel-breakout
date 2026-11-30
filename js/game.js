@@ -1,9 +1,11 @@
 'use strict';
 /* ============================================================
- * game.js —— 打砖块核心逻辑 v7 · 无尽模式（阶段推进，砖阵静止）
- * 震动规则（最终版）：震动是"消掉砖块"的反馈——
- *  只有当球的上一个接触面是砖面（正在砖间/墙间连弹）时，
- *  消掉砖块才震；发球后第一下、回弹后第一下、撞墙本身，都不震。
+ * game.js v8 —— 无尽模式 + 进化双线
+ * 进化线（每线 3 级，最多同时 2 条）：
+ *  火球线：I 穿透 → II 溅射(十字) → III 爆裂(8 邻)
+ *  护体线：I ×1 护体球 → II ×2 → III ×3（环绕主球自动碎砖）
+ * 震动规则：消掉砖块才震——碰板后 0.75s 抑制窗内不震，
+ *          且需砖间/墙间连弹 ≥2（碰板清零重新累计）
  * ============================================================ */
 
 const $=id=>document.getElementById(id);
@@ -19,14 +21,15 @@ function shuffle(a){
 function compact(arr){ let w=0; for(let i=0;i<arr.length;i++){ if(!arr[i].dead) arr[w++]=arr[i]; } arr.length=w; return arr; }
 function compactLife(arr){ let w=0; for(let i=0;i<arr.length;i++){ if(arr[i].life>0) arr[w++]=arr[i]; } arr.length=w; return arr; }
 
-const G={ mode:'menu' };   // menu | play | pick | pause | over
+const G={ mode:'menu' };
 
 function resetGame(){
  G.mode='play';
  G.score=0; G.lives=CFG.LIVES; G.depth=1;
  G.combo=0; G.comboT=0; G.maxCombo=0;
+ G.evo={fire:0,orb:0}; G.orbs=[]; G.orbA=0;
  G.chunks=[]; G.ghosts=[]; G.rings=[]; G.shots=[]; G.bolts=[];
- G.picks={wide:0,life:0,multi:0,laser:0,slow:0,fire:0,combo:0};
+ G.picks={wide:0,life:0,multi:0,laser:0,slow:0,combo:0};
  G.speedFactor=1; G.comboBonus=0;
  G.lifeBought=0; G.fireLevel=false;
  G.flashT=0; G.freezeT=0; G.stamp=null;
@@ -38,6 +41,7 @@ function resetGame(){
   laser:false, laserT:0, vel:0, prevX:CFG.W/2 };
  G.slowT=0;
  G.balls=[]; G.bricks=[]; G.powers=[]; G.parts=[]; G.fx=[];
+ G.formationTotal=0;
  G.clearing=false; G.clearT=0;
  G.aimX=null; G.aimOn=false;
  G.toast=null; G.overAt=0;
@@ -48,8 +52,9 @@ function resetGame(){
 /* ---------------- 编队生成（无尽） ---------------- */
 
 function spawnFormation(depth){
+ G.bricks=[];
  const B=CFG.BRICK;
-  const rows=Math.min(11,4+Math.floor((depth-1)*0.8));   // 开局少，逐步增多
+ const rows=Math.min(11,4+Math.floor((depth-1)*0.8));
  const pattern=(depth-1)%6;
  const toughP=Math.min(0.35,0.05*(depth-1));
  for(let r=0;r<rows;r++)for(let c=0;c<B.cols;c++){
@@ -63,7 +68,7 @@ function spawnFormation(depth){
   const brick={ x:B.ox+c*B.w, y:B.oy+r*B.h, w:B.w, h:B.h,
    hp:1, tough:false, metal:false,
    flash:0, dead:false, ci:r%CFG.ROWCOLORS.length };
-  if(depth>=4&&r>=1&&((r*7+c*13)%29===0)){ brick.metal=true; brick.hp=Infinity; }
+  if(depth>=3&&r>=1&&((r*7+c*13)%29===0)){ brick.metal=true; brick.hp=Infinity; }
   else if(Math.random()<toughP){ brick.tough=true; brick.hp=2; }
   G.bricks.push(brick);
  }
@@ -76,6 +81,7 @@ function breakableLeft(){
  return n;
 }
 
+function descentNothing(){}   // 占位：本模式砖阵静止
 
 /* ---------------- 球 ---------------- */
 
@@ -143,7 +149,7 @@ function collidePaddle(b){
  b.speed=Math.min(CFG.BALL.maxSpeed,b.speed+CFG.BALL.accelPaddle);
  b.flash=0.06;
  b.lastContact='paddle';
- G.shakeT=0; G.shakeAmp=0;   // 碰板：震动立即停止（回弹消除不震）
+ G.shakeT=0; G.shakeAmp=0;   // 碰板：回弹消除不震，震动立即停止
  squashBall(b,'y');
  p.squash=0.12;
  AudioSys.paddle();
@@ -191,7 +197,6 @@ function updateBalls(dt){
    if(b.stuckT>1.8) launchBall(b);
    continue;
   }
-  // 球越飞越快：被动加速
   b.speed=Math.min(CFG.BALL.maxSpeed,b.speed+CFG.BALL.rampSpeed*sf*dt);
   const dist=b.speed*mul*sf*dt;
   const steps=Math.max(1,Math.ceil(dist/3));
@@ -243,16 +248,15 @@ function hitBrick(k,src){
   G.ghosts.push({x:k.x,y:k.y,w:k.w,h:k.h,
    life:CFG.JUICE.ghostFrames/60, max:CFG.JUICE.ghostFrames/60});
   spawnChunks(k,src);
-  G.rings.push({x:k.x+k.w/2,y:k.y+k.h/2,r:3,life:0.22,max:0.22});
-  for(let i=0;i<3;i++){ G.parts.push({x:k.x+k.w/2,y:k.y+k.h/2,vx:(Math.random()*2-1)*140,vy:(Math.random()*2-1)*140,life:0.25,color:"#ffffff"}); }
   burst(k);
+  if(src&&src.fire&&G.evo.fire>=2&&!src.splash) fireSplash(k,src);
   if(Math.random()<CFG.POWER_CHANCE) dropPower(k);
   AudioSys.brick(G.combo);
   G.freezeT=Math.max(G.freezeT,CFG.JUICE.hitstopFrames/60);
-  // 震动规则：上一接触面为砖面（砖间/墙间连弹中）的消除才震；发球与回弹后的第一下不震
-  if(src&&src.lastContact==='brick'){
-   G.shakeT=0.12;
-   G.shakeAmp=Math.min(5,2+G.combo*0.15);
+  // 震动规则：消掉砖块才震；需砖间/墙间连弹 ≥2（碰板清零），幅度随连弹增加
+  if(G.noShakeT<=0&&G.brickStreak>=2){
+   G.shakeT=0.15;
+   G.shakeAmp=Math.min(5,2+G.brickStreak*1.2);
   }
   if(G.combo%5===0){
    G.flashT=0.16;
@@ -299,6 +303,23 @@ function burst(k){
  }
 }
 
+/* 火球溅射：II 波及十字 4 邻；III 波及周围 8 格 */
+function fireSplash(k,src){
+ const R=(G.evo.fire>=3)?1:0;
+ const B=CFG.BRICK;
+ for(const m of G.bricks){
+  if(m.dead||m===k) continue;
+  const dc=Math.round((m.x-k.x)/B.w);
+  const dr=Math.round((m.y-k.y)/B.h);
+  if(dr===0&&dc===0) continue;
+  const ax=Math.abs(dc), ay=Math.abs(dr);
+  if(ax>1||ay>1) continue;
+  const inR=(R>=1)?true:(ax+ay===1);
+  if(!inR) continue;
+  hitBrick(m,{vx:src?src.vx:0,vy:src?src.vy:-200,lastContact:'brick',splash:true});
+ }
+}
+
 /* ---------------- 道具（场上掉落） ---------------- */
 
 function dropPower(k){
@@ -324,7 +345,7 @@ function applyPower(t){
     const a=baseA+da;
     G.balls.push({x:src.x,y:src.y,vx:Math.cos(a)*src.speed,vy:Math.sin(a)*src.speed,
      speed:src.speed,stuck:false,stuckT:0,trail:[],dead:false,
-     flash:0,fire:src.fire,sqT:0,sqMode:'',lastContact:'brick'});
+     flash:0,fire:src.fire,sqT:0,sqMode:'',lastContact:src.lastContact});
    }
   }
   G.toast={txt:'一分为三！',t:1.2};
@@ -400,34 +421,37 @@ function updateGame(dt){
  p.vel=p.vel*0.7+pvx*0.3;
  p.prevX=p.x;
 
-
  updateLaser(dt);
  updateBalls(dt);
  if(G.mode!=='play') return;
  updatePowers(dt);
+ // 护体球：环绕主球，接触即碎砖
+ const nOrb=G.evo.orb;
+ while(G.orbs.length<nOrb){ G.orbs.push({a0:G.orbs.length*2.09,x:G.paddle.x,y:G.paddle.y-20}); }
+ if(G.orbs.length>nOrb) G.orbs.length=nOrb;
+ if(G.evo.orb>0){
+  const main=G.balls.find(b=>!b.stuck)||G.balls[0];
+  if(main){
+   G.orbA+=3.4*dt;
+   for(const o of G.orbs){
+    o.x=main.x+Math.cos(G.orbA+o.a0)*24;
+    o.y=main.y+Math.sin(G.orbA+o.a0)*24;
+    o.x=Math.max(CFG.XL+3,Math.min(CFG.XR-3,o.x));
+    o.y=Math.max(CFG.TOP+3,Math.min(CFG.H-8,o.y));
+    for(const k of G.bricks){
+     if(k.dead||k.metal) continue;
+     if(o.x>k.x-3&&o.x<k.x+k.w+3&&o.y>k.y-3&&o.y<k.y+k.h+3){
+      hitBrick(k,{vx:Math.cos(G.orbA+o.a0)*150,vy:Math.sin(G.orbA+o.a0)*150,
+       stuck:false,lastContact:'brick'});
+      break;
+     }
+    }
+   }
+  }
+ }
  updateFx(dt);
  for(const k of G.bricks) if(k.flash>0) k.flash-=dt;
  if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=0; }
- if(G.noShakeT>0) G.noShakeT-=dt;
- // BGM 分层强度：随深度生长，高连击时临时+1
- AudioSys.intensity=Math.min(3,Math.max(0,Math.floor((G.depth-1)/2))+(G.combo>=10?1:0));
-
- const breachY=p.y-p.h/2-CFG.DESCENT.breachPad;
- for(const k of G.bricks){
-  if(k.dead||k.metal) continue;
-  if(k.y+k.h>=breachY){
-   k.dead=true;
-   G.lives--;
-   G.hurtT=0.5; G.painT=0.5; G.shakeT=0.2; G.shakeAmp=6;
-   G.ghosts.push({x:k.x,y:k.y,w:k.w,h:k.h,life:0.12,max:0.12});
-   spawnChunks(k,{vx:0,vy:120});
-   G.toast={txt:'防线被突破！剩余生命 '+G.lives,t:1.5};
-   AudioSys.lose();
-   if(navigator.vibrate){ try{ navigator.vibrate(80); }catch(err){} }
-   if(G.lives<=0){ gameOver(); return; }
-   break;   // 每帧最多突破一次
-  }
- }
 
  // 残局终结爆破
  const left=breakableLeft();
@@ -504,72 +528,90 @@ function updateFx(dt){
  if(G.stamp){ G.stamp.t-=dt; if(G.stamp.t<=0) G.stamp=null; }
 }
 
-/* ---------------- 阶段三选一 ---------------- */
+/* ---------------- 阶段三选一（进化线 + 通用） ---------------- */
+
+const EVOS={
+ fire1:{line:'fire',lv:1,name:'火球 I · 穿透',desc:'球可穿透砖块',icon:'iconFire'},
+ fire2:{line:'fire',lv:2,name:'火球 II · 溅射',desc:'火球消除时波及上下左右砖块',icon:'iconFire'},
+ fire3:{line:'fire',lv:3,name:'火球 III · 爆裂',desc:'溅射扩大到周围 8 格',icon:'iconFire'},
+ orb1:{line:'orb',lv:1,name:'护体球 I',desc:'护体球环绕主球自动碎砖',icon:'orb'},
+ orb2:{line:'orb',lv:2,name:'护体球 II',desc:'护体球增至 2 颗',icon:'orb'},
+ orb3:{line:'orb',lv:3,name:'护体球 III',desc:'护体球增至 3 颗',icon:'orb'}
+};
 
 function pickAvailable(it){
  if(G.picks[it.id]>=it.max) return false;
  if(it.id==='life'&&G.lives>=5) return false;
  if(it.id==='multi'&&G.balls.length>=6) return false;
  if(it.id==='laser'&&G.paddle.laser) return false;
- if(it.id==='fire'&&G.fireLevel) return false;
  return true;
 }
 
 function buildPickOffers(){
- const pool=PICKS.filter(pickAvailable);
- const offers=[];
- const bag=[];
- for(const it of pool) for(let i=0;i<it.w;i++) bag.push(it);
- shuffle(bag);
- const used={};
- for(const it of bag){
-  if(offers.length>=3) break;
-  if(used[it.id]) continue;
-  if(it.id==='laser'&&G.paddle.laser) continue;
-  if(it.id==='fire'&&G.fireLevel) continue;
-  used[it.id]=true;
-  offers.push(it);
- }
- return offers;
+ const out=[]; const used={};
+ const active=(G.evo.fire>0?1:0)+(G.evo.orb>0?1:0);
+ const evo=[];
+ if(G.evo.fire===0&&active<2) evo.push({key:'fire1',name:'火球 I · 穿透',desc:'球可穿透砖块',icon:'iconFire'});
+ if(G.evo.fire===1) evo.push({key:'fire2',name:'火球 II · 溅射',desc:'火球消除时波及上下左右砖块',icon:'iconFire'});
+ if(G.evo.fire===2) evo.push({key:'fire3',name:'火球 III · 爆裂',desc:'溅射扩大到周围 8 格',icon:'iconFire'});
+ if(G.evo.orb===0&&active<2) evo.push({key:'orb1',name:'护体球 I',desc:'护体球环绕主球自动碎砖',icon:'orb'});
+ if(G.evo.orb===1) evo.push({key:'orb2',name:'护体球 II',desc:'护体球增至 2 颗',icon:'orb'});
+ if(G.evo.orb===2) evo.push({key:'orb3',name:'护体球 III',desc:'护体球增至 3 颗',icon:'orb'});
+ shuffle(evo);
+ const uni=PICKS.filter(pickAvailable).map(p=>({key:p.id,name:p.name,desc:p.desc,icon:p.icon}));
+ shuffle(uni);
+ for(const e of evo){ if(out.length>=3) break; out.push(e); used[e.key]=1; }
+ for(const u of uni){ if(out.length>=3) break; if(used[u.key]) continue; out.push(u); used[u.key]=1; }
+ for(const e of evo){ if(out.length>=3) break; if(!out.find(o=>o.key===e.key)) out.push(e); }
+ return out.slice(0,3);
 }
 
 function openPick(){
  G.mode='pick';
+ const offers=buildPickOffers();
+ if(offers.length===0){ G.mode='play'; G.toast={txt:'本阶段无可用强化',t:1.2}; return; }
+ G.pickOffers=offers;
  $('pickTitle').textContent='深度 '+G.depth+' · 阶段奖励';
  renderPickCards();
  $('pickScreen').classList.remove('hidden');
 }
 
-function applyPick(id){
+function applyPick(key){
  if(G.mode!=='pick') return;
- const it=PICKS.find(i=>i.id===id);
- if(!it||G.picks[id]>=it.max) return;
- G.picks[id]++;
- if(id==='life'){ G.lives=Math.min(5,G.lives+1); }
- else if(id==='multi'){
-  if(G.balls.length<6){
-   const a=-Math.PI/2+(Math.random()*0.6-0.3);
-   G.balls.push({x:G.paddle.x,y:G.paddle.y-10,
-    vx:Math.cos(a)*ballSpeedBase(),vy:Math.sin(a)*ballSpeedBase(),
-    speed:ballSpeedBase(),stuck:false,stuckT:0,trail:[],dead:false,
-    flash:0,fire:G.fireLevel,sqT:0,sqMode:'',lastContact:'brick'});
-  }
- }
- else if(id==='laser'){ G.paddle.laser=true; G.paddle.laserT=0.3; }
- else if(id==='fire'){ G.fireLevel=true; for(const b of G.balls){ b.fire=true; } }
- else if(id==='slow'){ G.speedFactor=Math.max(0.76,G.speedFactor-0.08); }
+ if(key==='fire1'){ G.evo.fire=1; for(const b of G.balls){ b.fire=true; } G.fireLevel=true; }
+ else if(key==='fire2'){ G.evo.fire=2; }
+ else if(key==='fire3'){ G.evo.fire=3; }
+ else if(key==='orb1'){ G.evo.orb=1; }
+ else if(key==='orb2'){ G.evo.orb=2; }
+ else if(key==='orb3'){ G.evo.orb=3; }
+ else if(key==='wide'){ G.picks.wide++; }
+ else if(key==='life'){ G.picks.life++; G.lives=Math.min(5,G.lives+1); }
+ else if(key==='multi'){ G.picks.multi++; spawnPickBall(); }
+ else if(key==='slow'){ G.picks.slow++; G.speedFactor=Math.max(0.76,1-0.08*G.picks.slow); }
+ else if(key==='combo'){ G.picks.combo++; }
+ else if(key==='laser'){ G.picks.laser=1; G.paddle.laser=true; G.paddle.laserT=0.3; }
+ else return;
+ const nm=(EVOS[key]?EVOS[key].name:key);
  G.paddle.wTarget=CFG.PADDLE.w*(G.paddle.widePerm?1.5:1)*(1+0.2*G.picks.wide);
  AudioSys.buy();
  $('pickScreen').classList.add('hidden');
  G.mode='play';
- G.toast={txt:it.name+'！',t:1.3};
+ G.toast={txt:nm+'！',t:1.3};
+}
+
+function spawnPickBall(){
+ if(G.balls.length>=6) return;
+ const a=-Math.PI/2+(Math.random()*0.6-0.3);
+ G.balls.push({x:G.paddle.x,y:G.paddle.y-10,
+  vx:Math.cos(a)*ballSpeedBase(),vy:Math.sin(a)*ballSpeedBase(),
+  speed:ballSpeedBase(),stuck:false,stuckT:0,trail:[],dead:false,
+  flash:0,fire:G.fireLevel,sqT:0,sqMode:'',lastContact:'paddle'});
 }
 
 function renderPickCards(){
  const list=$('pickList');
  list.innerHTML='';
- const offers=buildPickOffers();
- offers.forEach((it,idx)=>{
+ (G.pickOffers||[]).forEach((it,idx)=>{
   const row=document.createElement('div'); row.className='srow';
   const cv=document.createElement('canvas'); cv.width=36; cv.height=36;
   cv.className='sicon';
@@ -581,13 +623,13 @@ function renderPickCards(){
   row.appendChild(cv);
   const info=document.createElement('div'); info.className='sinfo';
   const nm=document.createElement('div'); nm.className='sname';
-  nm.textContent=(idx+1)+'. '+it.name+(G.picks[it.id]>0?'（'+G.picks[it.id]+'）':'');
+  nm.textContent=(idx+1)+'. '+it.name;
   const ds=document.createElement('div'); ds.className='sdesc'; ds.textContent=it.desc;
   info.appendChild(nm); info.appendChild(ds);
   row.appendChild(info);
   const btn=document.createElement('button'); btn.className='sbuy';
   btn.textContent='选择';
-  btn.onclick=()=>applyPick(it.id);
+  btn.onclick=()=>applyPick(it.key);
   row.appendChild(btn);
   list.appendChild(row);
  });
