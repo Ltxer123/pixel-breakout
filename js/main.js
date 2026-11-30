@@ -43,7 +43,7 @@ window.addEventListener('pointerdown',e=>{
  AudioSys.unlock();
  if(e.target.closest('button')) return;
  G.aimX=toGameX(e); G.aimOn=true;
- if(G.mode==='shop') return;
+ if(G.mode==='shop'||G.mode==='route') return;
  if(G.mode==='play') launchStuck();
  else if(G.mode==='menu') startRun();
  else if(G.mode==='pause') togglePause();
@@ -120,6 +120,17 @@ function loop(now){
 /* ---------------- 启动 ---------------- */
 
 buildSprites();
+buildArtworks();
+G.artIdx=(Math.random()*ARTWORKS.length)|0;
+(function(){
+ const cv=document.getElementById('artCv');
+ if(cv&&cv.getContext){
+  const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
+  c2.drawImage(ARTWORKS[G.artIdx],0,0);
+ }
+ const nm=document.getElementById('artName');
+ if(nm) nm.textContent='守护者 No.'+String(G.artIdx+1).padStart(2,'0');
+})();
 try{ G.best=+(localStorage.getItem('pxb_best')||0); }catch(err){ G.best=0; }
 try{ G.bestLv=+(localStorage.getItem('pxb_bestLv')||1); }catch(err){ G.bestLv=1; }
 try{ AudioSys.muted=localStorage.getItem('pxb_mute')==='1'; }catch(err){}
