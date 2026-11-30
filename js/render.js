@@ -151,6 +151,10 @@ function render(){
  }
 
  // 挡板
+ // 护体球
+ for(const o of G.orbs){
+  c.drawImage(SPRITES.orb,Math.round(o.x-5),Math.round(o.y-5),10,10);
+ }
  const p=G.paddle, w=Math.round(p.wCur), hh=p.h+(p.squash>0?2:0);
  c.fillStyle='#8595a1';
  c.fillRect(Math.round(p.x-w/2),Math.round(p.y-hh/2),w,hh);
