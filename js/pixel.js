@@ -51,15 +51,6 @@ function makeBrick(fill,damaged,metal,pat){
  x.fillStyle=g; x.fillRect(0,0,20,10);
  x.fillStyle=shade(fill,0.5);  x.fillRect(0,0,20,1);
  x.fillStyle=shade(fill,-0.42); x.fillRect(0,9,20,1); x.fillRect(19,0,1,10);
- if(pat!==undefined&&pat>=0){
-  const m=BPAT[pat%BPAT.length];
-  x.fillStyle=shade(fill,-0.4);
-  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)
-   if(m[j][i]==='1') x.fillRect(6+i,1+j,1,1);
-  x.fillStyle=shade(fill,0.42);
-  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)
-   if(m[j][i]==='1'){ x.fillRect(6+i,1+j,1,1); break; }
- }
  if(damaged){
   x.fillStyle='rgba(20,12,28,0.9)';
   x.fillRect(2,4,2,1); x.fillRect(16,6,2,1); x.fillRect(9,2,1,2); x.fillRect(9,7,1,1);
