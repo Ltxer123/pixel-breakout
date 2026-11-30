@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>像素打砖块 · 无尽下压</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#140c1c;overflow:hidden;
+ font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+ touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#game{image-rendering:pixelated;image-rendering:crisp-edges;background:#140c1c}
+#overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
+.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+ background:rgba(12,7,16,.78);color:#deeed6}
+.hidden{display:none!important}
+.panel{background:#1b1226;border:3px solid #deeed6;box-shadow:0 0 0 3px #140c1c,8px 8px 0 rgba(0,0,0,.45);
+ padding:26px 36px;text-align:center;max-width:min(92vw,470px);max-height:90vh;overflow:auto;touch-action:pan-y}
+h1{margin:0;font-size:34px;letter-spacing:6px;text-shadow:3px 3px 0 #6dc2ca}
+h2{margin:0 0 14px;font-size:22px;letter-spacing:4px}
+.sub{margin:8px 0 18px;font-size:12px;letter-spacing:5px;color:#d27d2c}
+.help{font-size:14px;line-height:1.9;color:#a9b7c6;margin-bottom:18px}
+.help b{color:#dad45e}
+.btn{font-family:inherit;font-size:17px;letter-spacing:3px;padding:12px 34px;cursor:pointer;
+ background:#d04648;color:#fff;border:0;box-shadow:0 5px 0 #442434;font-weight:700}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #442434}
+.btn2{background:#241631;color:#deeed6;box-shadow:0 5px 0 #140c1c;border:2px solid #757161}
+.btn2:hover{filter:none;border-color:#dad45e}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.tiny{font-size:11px;color:#757161;margin-top:14px;letter-spacing:1px}
+.best{font-size:13px;color:#dad45e;margin:12px 0 0}
+.red{color:#d04648;text-shadow:3px 3px 0 #140c1c}
+.gold{color:#dad45e}
+.stats{font-size:16px;line-height:2;margin:14px 0}
+.stats b{color:#dad45e;font-size:21px}
+.record{color:#dad45e;font-size:16px;letter-spacing:3px;margin:4px 0 0;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.bignum{font-size:44px;font-weight:700;color:#deeed6;margin:6px 0;text-shadow:3px 3px 0 #30346d}
+#pickList{display:flex;flex-direction:column;gap:8px;margin:14px auto;max-width:410px}
+.srow{display:flex;align-items:center;gap:10px;background:#241631;border:2px solid #3a2b4a;
+ padding:8px 10px;text-align:left}
+.sicon{flex:0 0 auto}
+.sinfo{flex:1 1 auto;min-width:0}
+.sname{font-size:14px;font-weight:700;color:#deeed6}
+.sdesc{font-size:11px;color:#8595a1;margin-top:3px}
+.sbuy{font-family:inherit;font-size:13px;padding:8px 14px;background:#d04648;color:#fff;border:0;
+ cursor:pointer;box-shadow:0 3px 0 #442434;font-weight:700;white-space:nowrap}
+.sbuy:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game" width="270" height="440"></canvas></div>
+<canvas id="overlay"></canvas>
+
+<!-- 主菜单 -->
+<div id="menuScreen" class="screen">
+ <div class="panel">
+  <h1>像素打砖块</h1>
+  <p class="sub">ENDLESS DESCENT</p>
+  <div class="help">
+   <b>无尽下压</b>：砖阵不断逼近防线<br>
+   清碎砖块推进<b>深度</b> · 每阶段<b>三选一</b>强化<br>
+   砖块触到挡板线 = <b class="red">防线被突破</b> 扣 1 生命
+  </div>
+  <button id="btnStart" class="btn">开始游戏</button>
+  <p class="best" id="bestMenu"></p>
+  <p class="best" id="statMenu"></p>
+  <p class="tiny">单手拖动移动 · 点按发射 · 空格发射 · P 暂停 · M 音乐</p>
+ </div>
+</div>
+
+<!-- 阶段奖励三选一 -->
+<div id="pickScreen" class="screen hidden">
+ <div class="panel">
+  <h2 id="pickTitle" class="gold">阶段奖励 · 三选一</h2>
+  <div id="pickList"></div>
+  <p class="tiny">点选一张立即生效 · 强化可跨阶段叠加</p>
+ </div>
+</div>
+
+<!-- 结算 -->
+<div id="overScreen" class="screen hidden">
+ <div class="panel">
+  <h1 class="red" style="font-size:30px">防线失守</h1>
+  <div class="bignum" id="goScore">0</div>
+  <div class="stats" id="goStats"></div>
+  <p id="goRecord" class="record hidden">★ 新纪录 ★</p>
+  <div class="btnrow">
+   <button id="btnAgain" class="btn">再来一次（空格）</button>
+   <button id="btnHome" class="btn btn2">主页</button>
+  </div>
+ </div>
+</div>
+
+<!-- 暂停 -->
+<div id="pauseScreen" class="screen hidden">
+ <div class="panel">
+  <h2>已暂停</h2>
+  <button id="btnResume" class="btn">继续 (P)</button>
+ </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
