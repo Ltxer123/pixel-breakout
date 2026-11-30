@@ -69,8 +69,8 @@ const AudioSys={
  /* ---- 打击层音效 ---- */
  brick(combo){
   // 打击层：低频冲击 + 破碎噪声（立即）
-  this.beep(150,0.09,'triangle',0.28,-60);
-  this.noise(0.05,0.12);
+  this.beep(150,0.09,'triangle',0.4,-60);
+  this.noise(0.06,0.16);
   // 奖励层：五声音阶随连击上行，量化到 BGM 节拍网格
   if((combo||0)>1) this.marimba(this.pentaNote(Math.min(combo-2,19)));
  },
@@ -89,7 +89,7 @@ const AudioSys={
   this.beep(f,0.2,'sine',0.26,0,this.sfxG,t);
   this.beep(f*2,0.08,'sine',0.09,0,this.sfxG,t);
  },
- crack(){ this.beep(220,0.05,'square',0.11,-80); this.noise(0.03,0.08); },
+ crack(){ this.beep(220,0.05,'square',0.14,-80); this.noise(0.04,0.1); },
  paddle(){ this.beep(120,0.07,'triangle',0.18,-30); this.noise(0.03,0.07); },
  wall(){ this.beep(210,0.03,'square',0.05); },
  power(){ this.beep(660,0.09,'square',0.07,300); },
