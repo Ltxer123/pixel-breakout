@@ -84,7 +84,8 @@ const AudioSys={
  marimba(f){
   if(!this.ctx||this.muted) return;
   const c=this.ctx;
-  const t=(this.lastGrid>c.currentTime+0.02)?this.lastGrid:c.currentTime+0.01;
+  let t=c.currentTime+0.01;
+  if(this.lastGrid>c.currentTime&&this.lastGrid<=c.currentTime+0.1) t=this.lastGrid;
   this.beep(f,0.2,'sine',0.26,0,this.sfxG,t);
   this.beep(f*2,0.08,'sine',0.09,0,this.sfxG,t);
  },
