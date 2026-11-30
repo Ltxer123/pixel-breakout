@@ -34,5 +34,5 @@ const PICKS=[
  {id:'laser', icon:'iconLaser', name:'激光挡板', desc:'本局永久激光（唯一）',            max:1, w:2},
  {id:'slow',  icon:'iconSlow', name:'时缓场',   desc:'球速永久 -8%（可叠 3 次）',        max:3, w:2},
  {id:'combo', icon:'iconCombo', name:'连击延长', desc:'连击窗口 +0.5 秒（可叠 2 次）',    max:2, w:2},
- {id:'fire',  icon:'iconFire', name:'火球核心', desc:'本局永久穿透（唯一 · 稀有）',      max:1, w:1}
+
 ];
