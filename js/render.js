@@ -19,6 +19,12 @@ function render(){
  const c=CTX;
  c.fillStyle='#140c1c';
  c.fillRect(0,0,CFG.W,CFG.H);
+ // 深度 1：本次远征的守护者画像（背景展示）
+ if(G.depth===1&&ARTWORKS&&ARTWORKS[G.artIdx]){
+  c.globalAlpha=0.15;
+  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-72,CFG.TOP+22,144,144);
+  c.globalAlpha=1;
+ }
  if(!G.paddle) return;
  const amp=(G.shakeT>0)?G.shakeAmp:0;
  const sx=Math.round((Math.random()*2-1)*amp);
@@ -26,6 +32,16 @@ function render(){
 
  // 终结慢镜推近
  let z=1, fx=CFG.W/2, fy=CFG.H/2;
+ // 开局守护者横幅（渐隐）
+ if(G.artIntro>0){
+  const a=Math.min(0.9,G.artIntro/2.5*1.8);
+  c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
+  c.fillRect(0,0,CFG.W,CFG.H);
+  c.globalAlpha=a;
+  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-70,CFG.H*0.26,140,140);
+  c.globalAlpha=1;
+  txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
+ }
  if(G.finale){
   const prog=1-G.finale.t/G.finale.dur;
   const ease=1-Math.pow(1-Math.min(1,prog*1.5),2);
@@ -183,6 +199,16 @@ function render(){
 
  c.restore();
 
+ // 开局守护者横幅（渐隐）
+ if(G.artIntro>0){
+  const a=Math.min(0.9,G.artIntro/2.5*1.8);
+  c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
+  c.fillRect(0,0,CFG.W,CFG.H);
+  c.globalAlpha=a;
+  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-70,CFG.H*0.26,140,140);
+  c.globalAlpha=1;
+  txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
+ }
  if(G.finale){
   c.fillStyle='#0a060e';
   c.fillRect(0,0,CFG.W,14);
