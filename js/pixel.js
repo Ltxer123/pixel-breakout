@@ -167,3 +167,79 @@ function buildSprites(){
  SPRITES.pills.slow=makePill('#597dce',SPRITES.glyphS);
  SPRITES.pills.life=makePill('#dad45e',SPRITES.glyphL);
 }
+
+/* ---------------- 像素画廊：50 张程序化"守护者" ---------------- */
+
+function mulberry32(a){
+ return function(){
+  a|=0; a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a);
+  t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296;
+ };
+}
+
+function makeArtwork(seed){
+ const W=48,H=48;
+ const c=document.createElement('canvas'); c.width=W; c.height=H;
+ const x=c.getContext('2d');
+ const rnd=mulberry32((seed*7919+1013)>>>0);
+ const bgs=['#1b1030','#10203a','#0f1f1b'];
+ const grd=x.createLinearGradient(0,0,0,H);
+ grd.addColorStop(0,bgs[(rnd()*3)|0]); grd.addColorStop(1,'#140c1c');
+ x.fillStyle=grd; x.fillRect(0,0,W,H);
+ for(let i=0;i<46;i++){
+  x.globalAlpha=0.25+rnd()*0.6;
+  x.fillStyle=['#deeed6','#6dc2ca','#dad45e','#8595a1'][(rnd()*4)|0];
+  x.fillRect((rnd()*W)|0,(rnd()*H)|0,1,1);
+ }
+ x.globalAlpha=1;
+ const fam=[['#6dc2ca','#2a6b74','#deeed6'],
+            ['#d04648','#7a2a2c','#dad45e'],
+            ['#dad45e','#8a7420','#fff7d0'],
+            ['#6daa2c','#3a6b18','#c8e8a0'],
+            ['#597dce','#30346d','#a8c6f0']][(rnd()*5)|0];
+ const hw=10, gh=20, cw=2;
+ const ox=((W-hw*2*cw)/2)|0, oy=((H-gh*2*cw)/2)|0;
+ const rnd2=mulberry32((seed*3301+7)>>>0);
+ const half=[];
+ for(let j=0;j<gh;j++){ const row=[];
+  for(let i=0;i<hw;i++){
+   const dx=(i+0.5)/hw-0.5, dy=(j+0.5)/gh-0.5;
+   const d=Math.sqrt(dx*dx*1.2+dy*dy*1.7);
+   row.push(rnd2()>d*1.75-0.12?1:0);
+  } half.push(row);
+ }
+ for(let j=0;j<gh;j++)for(let i=0;i<hw;i++){
+  if(!half[j][i]) continue;
+  const px=ox+i*cw, py=oy+j*cw;
+  const edge=(i===0)||!half[j][Math.max(0,i-1)]||!half[j][Math.min(hw-1,i+1)]||
+   !half[Math.max(0,j-1)][i]||!half[Math.min(gh-1,j+1)][i];
+  const band=j/gh;
+  x.fillStyle=edge?fam[1]:(band<0.35?fam[0]:fam[2]);
+  x.fillRect(px,py,cw,cw);
+  const mi=hw*2-1-i;
+  if(mi!==i){ x.fillRect(ox+mi*cw,py,cw,cw); }
+  if(!edge&&rnd2()<0.15){ x.fillStyle=fam[2]; x.fillRect(px,py,1,1); }
+ }
+ const ey=oy+((gh*0.38)|0)*cw;
+ for(const s of [-1,1]){
+  x.fillStyle='#ffffff'; x.fillRect(W/2+s*5-2,ey,3,3);
+  x.fillStyle='#140c1c'; x.fillRect(W/2+s*5-1,ey+1,1,2);
+ }
+ if(rnd2()<0.65){
+  x.fillStyle=fam[1];
+  x.fillRect(W/2-9,oy-3,2,4); x.fillRect(W/2+7,oy-3,2,4);
+ }
+ for(let i=0;i<5;i++){
+  x.globalAlpha=0.85; x.fillStyle=fam[2];
+  x.fillRect((rnd2()*W)|0,(rnd2()*H)|0,2,2);
+ }
+ x.globalAlpha=1;
+ x.strokeStyle='rgba(218,212,94,0.45)';
+ x.strokeRect(1.5,1.5,W-3,H-3);
+ return c;
+}
+
+const ARTWORKS=[];
+function buildArtworks(){ for(let i=1;i<=50;i++) ARTWORKS.push(makeArtwork(i)); }
