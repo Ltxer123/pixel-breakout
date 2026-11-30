@@ -68,7 +68,7 @@ function render(){
 
  // 白色残影
  for(const g of G.ghosts){
-  c.globalAlpha=Math.max(0,g.life/g.max);
+  c.globalAlpha=Math.min(1,g.life/g.max*2);
   c.fillStyle='#ffffff';
   c.fillRect(g.x,g.y,g.w,g.h);
  }
@@ -104,7 +104,7 @@ function render(){
 
  // 冲击环
  for(const g of G.rings){
-  c.globalAlpha=Math.max(0,g.life/g.max);
+  c.globalAlpha=Math.min(1,g.life/g.max*2);
   c.strokeStyle='#deeed6';
   c.lineWidth=1;
   c.strokeRect(Math.round(g.x-g.r),Math.round(g.y-g.r),
