@@ -1,7 +1,7 @@
 'use strict';
 /* ============================================================
- * pixel.js —— 像素素材系统（程序化生成，零图片依赖）
- * 砖块带上下渐变 + 高光阴影；特殊砖各有辨识度
+ * pixel.js v4 —— 像素素材系统
+ * 砖块：渐变底 + 高光阴影 + 像素图案雕刻（每行一种图案）
  * ============================================================ */
 
 const PAL={
@@ -30,8 +30,18 @@ function shade(hex,amt){
  return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')';
 }
 
-/* 砖块：上下渐变 + 高光/阴影 + 裂纹/铆钉（20×10） */
-function makeBrick(fill,damaged,metal){
+/* 砖面像素图案（7 宽） */
+const BPAT=[
+ ["...1...","..111..",".11111.","1111111",".11111.","..111..","...1..."],   // 菱形
+ ["...1...","..111..","1111111",".11111.","..1.1..",".1...1.","......."],   // 星
+ ["....11.","...11..","..11...",".11111.","...11..","..11...",".11...."],   // 闪电
+ [".11.11.","1111111","1111111",".11111.","..111..","...1...","......."],   // 心
+ ["..111..",".11111.","11.1.11","1111111","11.1.11",".11111.","..111.."],   // 齿轮
+ [".11111.","1111111","11.1.11","1111111",".11.11.","..111..","......."]    // 骷髅
+];
+
+/* 砖块：渐变底 + 高光/阴影 + 图案雕刻（20×10） */
+function makeBrick(fill,damaged,metal,pat){
  const c=document.createElement('canvas'); c.width=20; c.height=10;
  const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,0,10);
@@ -41,9 +51,18 @@ function makeBrick(fill,damaged,metal){
  x.fillStyle=g; x.fillRect(0,0,20,10);
  x.fillStyle=shade(fill,0.5);  x.fillRect(0,0,20,1);
  x.fillStyle=shade(fill,-0.42); x.fillRect(0,9,20,1); x.fillRect(19,0,1,10);
+ if(pat!==undefined&&pat>=0){
+  const m=BPAT[pat%BPAT.length];
+  x.fillStyle=shade(fill,-0.4);
+  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)
+   if(m[j][i]==='1') x.fillRect(6+i,1+j,1,1);
+  x.fillStyle=shade(fill,0.42);
+  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)
+   if(m[j][i]==='1'){ x.fillRect(6+i,1+j,1,1); break; }
+ }
  if(damaged){
   x.fillStyle='rgba(20,12,28,0.9)';
-  x.fillRect(4,4,3,1); x.fillRect(9,2,1,3); x.fillRect(9,6,1,2); x.fillRect(13,5,3,1);
+  x.fillRect(2,4,2,1); x.fillRect(16,6,2,1); x.fillRect(9,2,1,2); x.fillRect(9,7,1,1);
  }
  if(metal){
   x.fillStyle='#140c1c';
@@ -51,10 +70,6 @@ function makeBrick(fill,damaged,metal){
   x.fillStyle=shade(fill,0.25); x.fillRect(9,2,2,6);
  }
  return c;
-}
-
-function drawGlyph(x,glyph,cx,cy){
- x.drawImage(glyph,cx,cy);
 }
 
 function makePill(col,glyph){
@@ -100,13 +115,13 @@ const SPRITES={ bricks:[], bricksDam:[], pills:{} };
 const HEART_ART=[".66.66.","6f66666","6666666",".66666.","..666..","...6..."];
 const GLYPH_W=["00000000","00000000"];
 const GLYPH_M=["...00...","...00...","........","00....00","00....00"];
+const GLYPH_DOTS=[".ff..ff.",".ff..ff.","........","...ff...","...ff..."];
 const GLYPH_S=["..0000..",".0....0.","0..00..0","0..000.0","0......0","0......0",".0....0.","..0000.."];
 const GLYPH_L=[".00.00.","0000000","0000000",".00000.","..000..","...0..."];
 const ICON_WIDE=["ffffffff","fddddddf","ffffffff"];
 const ICON_LASER=["...ee...","..ee....",".eeeee..","...ee...","..ee....",".ee.....",".ee.....","ee......"];
 const ICON_FIRE=["....99..","...996..","..9966..",".996666.",".96666e.",".9666ee.","..66ee..","...66..."];
-const GLYPH_COIN=[".99.","9ee9","9ee9",".99."];
-const GLYPH_DOTS=[".ff..ff.",".ff..ff.","........","...ff...","...ff..."];
+const ICON_COMBO=["..fff...",".fffff..","fffffff",".fffff..","..f.f...",".f...f.."];
 const GLYPH_STAR=["..f..",".fff.","fffff",".f.f.","f...f"];
 
 function makeCircle(body,core){
@@ -120,7 +135,6 @@ function makeCircle(body,core){
  return c;
 }
 
-/* 增益砖：横向彩虹渐变 + 星 */
 function makeBuffBrick(){
  const c=document.createElement('canvas'); c.width=20; c.height=10;
  const x=c.getContext('2d');
@@ -133,19 +147,6 @@ function makeBuffBrick(){
  return c;
 }
 
-/* 恶魔砖：暗红渐变 + 角 + 眼 */
-function makeDemonBrick(damaged){
- const c=makeBrick('#8b2f36',damaged,false);
- const x=c.getContext('2d');
- x.fillStyle='#140c1c';
- x.fillRect(2,0,2,3); x.fillRect(16,0,2,3);
- x.fillStyle='#dad45e';
- x.fillRect(5,3,2,2); x.fillRect(13,3,2,2);
- x.fillStyle='#140c1c';
- x.fillRect(7,7,6,1);
- return c;
-}
-
 function buildSprites(){
  SPRITES.heart=makeSprite(HEART_ART);
  SPRITES.glyphW=makeSprite(GLYPH_W);
@@ -155,37 +156,21 @@ function buildSprites(){
  SPRITES.iconWide=makeSprite(ICON_WIDE);
  SPRITES.iconLaser=makeSprite(ICON_LASER);
  SPRITES.iconFire=makeSprite(ICON_FIRE);
- SPRITES.ball=makeCircle('#deeed6','#6dc2ca');
- SPRITES.ballFire=makeCircle('#d04648','#d27d2c');
- SPRITES.ballWhite=makeCircle('#ffffff','#ffffff');
-
- // 普通砖：每行一种渐变
- for(const col of CFG.ROWCOLORS){
-  SPRITES.bricks.push(makeBrick(col,false,false));
-  SPRITES.bricksDam.push(makeBrick(col,true,false));
- }
- SPRITES.brickMetal=makeBrick('#757161',false,false);
- // 特殊砖
  SPRITES.iconMulti=makeSprite(GLYPH_DOTS);
  SPRITES.iconSlow=makeSprite(GLYPH_S);
  SPRITES.iconCombo=makeSprite(GLYPH_STAR);
- SPRITES.brickGold=makeBrick('#e8c840',false,false);
- SPRITES.brickGoldDam=makeBrick('#e8c840',true,false);
- SPRITES.brickGold.getContext('2d').drawImage(makeSprite(GLYPH_COIN),8,3);
- SPRITES.brickGoldDam.getContext('2d').drawImage(makeSprite(GLYPH_COIN),8,3);
- SPRITES.brickBomb=(function(){
-  const c=makeBrick('#3a2233',false,false);
-  const x=c.getContext('2d');
-  x.fillStyle='#d04648'; x.fillRect(7,2,6,6);
-  x.fillStyle='#dad45e'; x.fillRect(9,4,2,2);
-  return c;
- })();
- SPRITES.brickMulti=makeBrick('#2a8fa0',false,false);
- SPRITES.brickMulti.getContext('2d').drawImage(makeSprite(GLYPH_DOTS),6,2);
+ SPRITES.ball=makeCircle('#deeed6','#6dc2ca');
+ SPRITES.ballFire=makeCircle('#d04648','#d27d2c');
+ SPRITES.ballWhite=makeCircle('#ffffff','#ffffff');
+ SPRITES.orb=makeCircle('#dad45e','#ffffff');
+ // 普通砖：每行一种渐变色 + 一种图案雕刻
+ for(let r=0;r<CFG.ROWCOLORS.length;r++){
+  const col=CFG.ROWCOLORS[r];
+  SPRITES.bricks.push(makeBrick(col,false,false,r));
+  SPRITES.bricksDam.push(makeBrick(col,true,false,r));
+ }
+ SPRITES.brickMetal=makeBrick('#757161',false,false);
  SPRITES.brickBuff=makeBuffBrick();
- SPRITES.brickDemon=makeDemonBrick(false);
- SPRITES.brickDemonDam=makeDemonBrick(true);
- // 道具胶囊
  SPRITES.pills.wide=makePill('#6dc2ca',SPRITES.glyphW);
  SPRITES.pills.multi=makePill('#d04648',SPRITES.glyphM);
  SPRITES.pills.slow=makePill('#597dce',SPRITES.glyphS);
