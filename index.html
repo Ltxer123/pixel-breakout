@@ -27,6 +27,9 @@ h2{margin:0 0 14px;font-size:22px;letter-spacing:4px}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #442434}
 .btn2{background:#241631;color:#deeed6;box-shadow:0 5px 0 #140c1c;border:2px solid #757161}
 .btn2:hover{filter:none;border-color:#dad45e}
+#artCv{width:120px;height:120px;image-rendering:pixelated;border:3px solid #757161;
+ box-shadow:0 0 0 3px #140c1c,4px 4px 0 rgba(0,0,0,.4);margin:8px 0 2px}
+#artName{font-size:12px;color:#dad45e;margin:6px 0 0;letter-spacing:2px}
 .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .tiny{font-size:11px;color:#757161;margin-top:14px;letter-spacing:1px}
 .best{font-size:13px;color:#dad45e;margin:12px 0 0}
@@ -63,6 +66,8 @@ h2{margin:0 0 14px;font-size:22px;letter-spacing:4px}
    清碎砖块推进<b>深度</b> · 每阶段<b>三选一</b>强化<br>
    砖块触到挡板线 = <b class="red">防线被突破</b> 扣 1 生命
   </div>
+    <canvas id="artCv" width="96" height="96"></canvas>
+  <p id="artName"></p>
   <button id="btnStart" class="btn">开始游戏</button>
   <p class="best" id="bestMenu"></p>
   <p class="best" id="statMenu"></p>
