@@ -34,6 +34,7 @@ function resetGame(){
  G.lifeBought=0; G.fireLevel=false;
  G.flashT=0; G.freezeT=0; G.stamp=null;
  G.hurtT=0; G.painT=0;
+ G.artIntro=0;
  G.finale=null; G.finisher=null;
  G.paddle={ x:CFG.W/2, y:CFG.PADDLE.y, h:CFG.PADDLE.h,
   w:CFG.PADDLE.w, wCur:CFG.PADDLE.w, wTarget:CFG.PADDLE.w,
@@ -525,6 +526,8 @@ function updateFx(dt){
  G.bolts=G.bolts.filter(b=>b.life>0);
  if(G.flashT>0) G.flashT-=dt;
  if(G.hurtT>0) G.hurtT-=dt;
+ if(G.artIntro>0) G.artIntro-=dt;
+ if(G.artIntro>0) G.artIntro-=dt;
  if(G.stamp){ G.stamp.t-=dt; if(G.stamp.t<=0) G.stamp=null; }
 }
 
@@ -629,13 +632,44 @@ function renderPickCards(){
   row.appendChild(info);
   const btn=document.createElement('button'); btn.className='sbuy';
   btn.textContent='选择';
-  btn.onclick=()=>applyPick(it.key);
+  btn.onclick=()=>{ if(G.mode==="route") applyRoute(it.key); else applyPick(it.key); };
   row.appendChild(btn);
   list.appendChild(row);
  });
 }
 
 /* ---------------- 结算 ---------------- */
+
+/* ---------------- 开局强化路线 ---------------- */
+
+function routeOffers(){
+ return [
+  {key:'fire1',name:'火球路线',desc:'立即解锁火球 I（穿透）',icon:'iconFire'},
+  {key:'orb1',name:'护体路线',desc:'立即解锁护体球 I（环绕碎砖）',icon:'orb'},
+  {key:'balance',name:'均衡路线',desc:'+1 生命 · 挡板加宽 20%',icon:'heart'}
+ ];
+}
+
+function openRoutePick(){
+ G.mode='route';
+ G.pickOffers=routeOffers();
+  document.getElementById('pickTitle').textContent='选择强化路线';
+ renderPickCards(true);
+  document.getElementById('pickScreen').classList.remove('hidden');
+}
+
+function applyRoute(key){
+ if(G.mode!=='route') return;
+ if(key==='fire1'){ G.evo.fire=1; G.fireLevel=true; for(const b of G.balls){ b.fire=true; } }
+ else if(key==='orb1'){ G.evo.orb=1; }
+ else { G.lives=Math.min(5,G.lives+1); G.picks.wide++; }
+ AudioSys.buy();
+  document.getElementById('pickScreen').classList.add('hidden');
+ G.mode='play';
+ G.artIntro=2.5;
+ const nm=(key==='fire1')?'火球路线':((key==='orb1')?'护体路线':'均衡路线');
+ G.toast={txt:nm+'！',t:1.5};
+}
 
 function gameOver(){
  G.mode='over';
@@ -665,6 +699,7 @@ function gameOver(){
 function startRun(){
  ['menuScreen','overScreen','pauseScreen','pickScreen'].forEach(id=>$(id).classList.add('hidden'));
  resetGame();
+ openRoutePick();
  AudioSys.click();
 }
 
