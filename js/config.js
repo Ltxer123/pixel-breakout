@@ -20,7 +20,7 @@ const CFG={
  DESCENT:{ base:6, perDepth:1.2, max:26, gap:56, breachPad:4 },
  BREACH_SAFE:240,         // 距防线 240px 内开始亮威胁条
 
- JUICE:{ hitstopFrames:3, hitstopMileFrames:5, shakeMax:12, ghostFrames:5,
+ JUICE:{ hitstopFrames:4, hitstopMileFrames:5, shakeMax:12, ghostFrames:5,
   chunkCount:16, trailLen:26, finaleSlow:0.28, finaleDur:1.5, finaleZoom:1.9 },
 
  FINISHER:{ trigger:3, interval:0.16 }
