@@ -33,7 +33,7 @@ function render(){
   c.fillRect(0,0,CFG.W,CFG.H);
   c.globalAlpha=a;
   c.globalAlpha=1;
-  txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
+  txt(c,'图案：'+(G.picName||''),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
  }
  if(G.finale){
   const prog=1-G.finale.t/G.finale.dur;
