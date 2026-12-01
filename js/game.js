@@ -55,24 +55,43 @@ function resetGame(){
 
 function spawnFormation(depth){
  G.bricks=[];
- // 图案关：随机图案 → 像素格拆成砖块
- G.picIdx=nextPicture();
- const pic=PICTURES[G.picIdx%PICTURES.length];
- G.picName=pic.name;
- const art=pic.art;
- const sub=(depth>=3)?2:1;                 // 深度 3 起每像素拆 4 块小砖
- const bw=(8/sub)|0, bh=(8/sub)|0;
- const cols=art[0].length*sub, rows=art.length*sub;
- const ox=((CFG.W-cols*bw)/2)|0, oy=52;
- for(let r=0;r<art.length;r++)for(let c=0;c<art[0].length;c++){
-  const ch=art[r][c]||'.';
-  if(ch===".") continue;
-  const main=(ch==="2")?pic.accent:pic.main;
-  const isMetal=(depth>=4&&Math.random()<0.015);
-  for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
-   const brick={ x:ox+c*bw+sx*bw, y:oy+r*bh+sy*bh, w:bw, h:bh,
-    hp:(ch==='2')?2:1, tough:(ch==='2'), metal:isMetal,
-    flash:0, dead:false, col:isMetal?"#757161":main };
+ try{
+  // 图案关：随机图案 → 像素格拆成砖块
+  G.picIdx=nextPicture();
+  const pic=PICTURES[G.picIdx%PICTURES.length];
+  G.picName=pic.name;
+  const art=pic.art;
+  const sub=(depth>=3)?2:1;                 // 深度 3 起每像素拆 4 块小砖
+  const bw=(8/sub)|0, bh=(8/sub)|0;
+  const cols=art[0].length*sub, rows=art.length*sub;
+  const ox=((CFG.W-cols*bw)/2)|0, oy=52;
+  for(let r=0;r<art.length;r++)for(let c=0;c<art[0].length;c++){
+   const ch=art[r][c]||'.';
+   if(ch===".") continue;
+   const main=(ch==="2")?pic.accent:pic.main;
+   const isMetal=(depth>=4&&Math.random()<0.015);
+   for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
+    const brick={ x:ox+c*bw+sx*bw, y:oy+r*bh+sy*bh, w:bw, h:bh,
+     hp:(ch==='2')?2:1, tough:(ch==='2'), metal:isMetal,
+     flash:0, dead:false, col:isMetal?"#757161":main };
+    if(brick.metal){ brick.hp=Infinity; }
+    G.bricks.push(brick);
+   }
+  }
+  if(G.bricks.length===0){ throw new Error("empty picture"); }
+ }catch(err){
+  // 兜底：经典网格阵（任何异常都不至于无砖可打）
+  G.picName="经典阵";
+  const bw=20, bh=10, cols=12;
+  const rows=Math.min(8,3+depth);
+  const ox=((CFG.W-cols*bw)/2)|0, oy=64;
+  const pal=["#d04648","#597dce","#6daa2c","#d27d2c","#8595a1","#dad45e","#6dc2ca"];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   if((r+c)%7===6){ continue; }
+   const metal=(depth>=4&&(r*5+c)%29===0);
+   const brick={ x:ox+c*bw, y:oy+r*bh, w:bw, h:bh,
+    hp:1, tough:false, metal:metal,
+    flash:0, dead:false, col:metal?"#757161":pal[r%7] };
    if(brick.metal){ brick.hp=Infinity; }
    G.bricks.push(brick);
   }
