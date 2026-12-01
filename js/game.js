@@ -47,33 +47,35 @@ function resetGame(){
  G.aimX=null; G.aimOn=false;
  G.toast=null; G.overAt=0;
  spawnStuckBall();
+ G.picDeck=[]; G.picIdx=nextPicture();
  G.formationTotal=spawnFormation(1);
 }
 
 /* ---------------- 编队生成（无尽） ---------------- */
 
 function spawnFormation(depth){
- G.bricks=[];
- const B=CFG.BRICK;
- const rows=Math.min(11,4+Math.floor((depth-1)*0.8));
- const pattern=(depth-1)%6;
- const toughP=Math.min(0.35,0.05*(depth-1));
- for(let r=0;r<rows;r++)for(let c=0;c<B.cols;c++){
-  let put=true;
-  if(pattern===1)      put=(r+c)%2===0;                          // 棋盘
-  else if(pattern===2) put=Math.abs(c-(B.cols-1)/2)<=r+1;         // 金字塔
-  else if(pattern===3) put=c%4!==3;                               // 竖缝
-  else if(pattern===4) put=(c+r*2)%5!==4;                         // 斜点阵
-  else if(pattern===5) put=r===0||r===rows-1||(c>2&&c<9);         // 回框
-  if(!put) continue;
-  const brick={ x:B.ox+c*B.w, y:B.oy+r*B.h, w:B.w, h:B.h,
-   hp:1, tough:false, metal:false,
-   flash:0, dead:false, ci:r%CFG.ROWCOLORS.length };
-  if(depth>=3&&r>=1&&((r*7+c*13)%29===0)){ brick.metal=true; brick.hp=Infinity; }
-  else if(Math.random()<toughP){ brick.tough=true; brick.hp=2; }
+ // 图案关：随机图案 → 像素格 = 砖块
+ G.picIdx=nextPicture();
+ const pic=PICTURES[G.picIdx%PICTURES.length];
+ G.picName=pic.name;
+ const art=pic.art, bw=8, bh=8;
+ const ox=((CFG.W-art[0].length*bw)/2)|0, oy=52;
+ for(let r=0;r<art.length;r++)for(let cIdx=0;cIdx<art[r].length;cIdx++){
+  const ch=art[r][cIdx]||".";
+  if(ch===".") continue;
+  const brick={ x:ox+cIdx*bw, y:oy+r*bh, w:bw, h:bh,
+   hp:1, tough:false, metal:false, flash:0, dead:false,
+   col:(ch==="2")?pic.accent:pic.main };
+  if(depth>=3&&Math.random()<0.02){ brick.metal=true; brick.col="#757161"; }
+  else if(depth>=2&&ch==="2"&&Math.random()<0.5){ brick.tough=true; brick.hp=2; }
   G.bricks.push(brick);
  }
  return breakableLeft();
+}
+
+function nextPicture(){
+ if(G.picDeck.length===0){ G.picDeck=PICTURES.map((p,i)=>i); shuffle(G.picDeck); }
+ return G.picDeck.pop();
 }
 
 function breakableLeft(){
@@ -281,7 +283,7 @@ function hitBrick(k,src){
 }
 
 function spawnChunks(k,src){
- const col=CFG.ROWCOLORS[k.ci];
+ const col=k.col||"#dad45e";
  for(let i=0;i<CFG.JUICE.chunkCount;i++){
   G.chunks.push({
    x:k.x+1+Math.random()*(k.w-3), y:k.y+1+Math.random()*(k.h-3),
@@ -296,7 +298,7 @@ function spawnChunks(k,src){
 }
 
 function burst(k){
- const col=CFG.ROWCOLORS[k.ci];
+ const col=k.col||"#dad45e";
  for(let i=0;i<6;i++){
   G.parts.push({x:k.x+Math.random()*k.w,y:k.y+Math.random()*k.h,
    vx:(Math.random()*2-1)*90, vy:(Math.random()*2-1)*90-25,
@@ -499,6 +501,7 @@ function updateGame(dt){
   if(G.clearT<=0){
    G.clearing=false;
    G.depth++;
+ G.picIdx=nextPicture();
    G.formationTotal=spawnFormation(G.depth);
    openPick();
   }
