@@ -33,6 +33,7 @@ function resetGame(){
  G.speedFactor=1; G.comboBonus=0;
  G.lifeBought=0; G.fireLevel=false;
  G.flashT=0; G.freezeT=0; G.stamp=null;
+  G.brickStreak=0; G.noShakeT=0;
  G.hurtT=0; G.painT=0;
  G.artIntro=0;
  G.finale=null; G.finisher=null;
@@ -56,32 +57,38 @@ function resetGame(){
 function spawnFormation(depth){
  G.bricks=[];
  try{
-  // 图案关：随机图案 → 像素格拆成砖块
+  // 图案关：随机图案 → 像素格拆成砖块（一格=一块独立小方砖）
   G.picIdx=nextPicture();
   const pic=PICTURES[G.picIdx%PICTURES.length];
   G.picName=pic.name;
   const art=pic.art;
   const sub=(depth>=3)?2:1;                 // 深度 3 起每像素拆 4 块小砖
-  const bw=(8/sub)|0, bh=(8/sub)|0;
-  const cols=art[0].length*sub, rows=art.length*sub;
-  const ox=((CFG.W-cols*bw)/2)|0, oy=52;
-  for(let r=0;r<art.length;r++)for(let c=0;c<art[0].length;c++){
+  const cw=CFG.BRICK.w, chh=CFG.BRICK.h;    // 每格像素的完整占地
+  const bw=(cw/sub)|0, bh=(chh/sub)|0;      // 子砖尺寸
+  const cols=art[0].length, rows=art.length;
+  const ox=((CFG.W-cols*cw)/2)|0, oy=CFG.BRICK.oy;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
    const ch=art[r][c]||'.';
-   if(ch===".") continue;
-   const main=(ch==="2")?pic.accent:pic.main;
-   const isMetal=(depth>=4&&Math.random()<0.015);
+   const cmap={"1":pic.main,"2":pic.accent,"3":pic.dark,"4":pic.light,".":pic.bg||pic.light};
+   const bc=cmap[ch]||pic.main;
+   const isMetal=(depth>=4&&Math.random()<0.008);   /* 满铺后砖数增多，降概率保持金属密度 */
    for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
-    const brick={ x:ox+c*bw+sx*bw, y:oy+r*bh+sy*bh, w:bw, h:bh,
+    const brick={ x:ox+c*cw+sx*bw, y:oy+r*chh+sy*bh, w:bw, h:bh,
      hp:(ch==='2')?2:1, tough:(ch==='2'), metal:isMetal,
-     flash:0, dead:false, col:isMetal?"#757161":main };
+     flash:0, dead:false, col:isMetal?"#757161":bc,
+     v:((r*7+c*13+sy*5+sx*3)%3)-1 };   /* 同色微差变体：-1/0/1，打散砖条感 */
     if(brick.metal){ brick.hp=Infinity; }
     G.bricks.push(brick);
    }
   }
+  G.brickW=bw; G.brickH=bh;
+  G.picRect={x:ox,y:oy,w:cols*cw,h:rows*chh};
   if(G.bricks.length===0){ throw new Error("empty picture"); }
  }catch(err){
   // 兜底：经典网格阵（任何异常都不至于无砖可打）
   G.picName="经典阵";
+  G.picRect=null;
+  G.brickW=20; G.brickH=10;
   const bw=20, bh=10, cols=12;
   const rows=Math.min(8,3+depth);
   const ox=((CFG.W-cols*bw)/2)|0, oy=64;
@@ -100,8 +107,11 @@ function spawnFormation(depth){
 }
 
 function nextPicture(){
- if(G.picDeck.length===0){ G.picDeck=PICTURES.map((p,i)=>i); shuffle(G.picDeck); }
- return G.picDeck.pop();
+ try{
+  if(!Array.isArray(PICTURES)||PICTURES.length===0){ return 0; }
+  if(G.picDeck.length===0){ G.picDeck=PICTURES.map((p,i)=>i); shuffle(G.picDeck); }
+  return G.picDeck.pop();
+ }catch(err){ return 0; }
 }
 
 function breakableLeft(){
@@ -179,6 +189,7 @@ function collidePaddle(b){
  b.flash=0.06;
  b.lastContact='paddle';
  G.shakeT=0; G.shakeAmp=0;   // 碰板：回弹消除不震，震动立即停止
+  G.brickStreak=0;            // 碰板清零连弹：需重新砖间连弹>=2才震
  squashBall(b,'y');
  p.squash=0.12;
  AudioSys.paddle();
@@ -194,6 +205,7 @@ function collideBricks(b){
   if(dx*dx+dy*dy>r*r) continue;
   b.flash=0.06;
   if(b.fire){
+   G.brickStreak=(G.brickStreak||0)+1;   // 先累加再判定：让连弹>=2 正确生效
    hitBrick(k,b);
    b.lastContact='brick';
    continue;
@@ -207,6 +219,7 @@ function collideBricks(b){
    b.vy=b.y<(k.y+k.h/2)?-Math.abs(b.vy):Math.abs(b.vy);
    squashBall(b,'y');
   }
+  G.brickStreak=(G.brickStreak||0)+1;   // 先累加再判定：让连弹>=2 正确生效
   hitBrick(k,b);
   b.lastContact='brick';
   b.speed=Math.min(CFG.BALL.maxSpeed,b.speed+CFG.BALL.accelBrick);
@@ -335,11 +348,11 @@ function burst(k){
 /* 火球溅射：II 波及十字 4 邻；III 波及周围 8 格 */
 function fireSplash(k,src){
  const R=(G.evo.fire>=3)?1:0;
- const B=CFG.BRICK;
+ const BW=G.brickW||CFG.BRICK.w, BH=G.brickH||CFG.BRICK.h;
  for(const m of G.bricks){
   if(m.dead||m===k) continue;
-  const dc=Math.round((m.x-k.x)/B.w);
-  const dr=Math.round((m.y-k.y)/B.h);
+  const dc=Math.round((m.x-k.x)/BW);
+  const dr=Math.round((m.y-k.y)/BH);
   if(dr===0&&dc===0) continue;
   const ax=Math.abs(dc), ay=Math.abs(dr);
   if(ax>1||ay>1) continue;
@@ -555,7 +568,6 @@ function updateFx(dt){
  G.bolts=G.bolts.filter(b=>b.life>0);
  if(G.flashT>0) G.flashT-=dt;
  if(G.hurtT>0) G.hurtT-=dt;
- if(G.artIntro>0) G.artIntro-=dt;
  if(G.artIntro>0) G.artIntro-=dt;
  if(G.stamp){ G.stamp.t-=dt; if(G.stamp.t<=0) G.stamp=null; }
 }
