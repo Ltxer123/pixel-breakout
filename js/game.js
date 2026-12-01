@@ -54,21 +54,28 @@ function resetGame(){
 /* ---------------- 编队生成（无尽） ---------------- */
 
 function spawnFormation(depth){
- // 图案关：随机图案 → 像素格 = 砖块
+ G.bricks=[];
+ // 图案关：随机图案 → 像素格拆成砖块
  G.picIdx=nextPicture();
  const pic=PICTURES[G.picIdx%PICTURES.length];
  G.picName=pic.name;
- const art=pic.art, bw=8, bh=8;
- const ox=((CFG.W-art[0].length*bw)/2)|0, oy=52;
- for(let r=0;r<art.length;r++)for(let cIdx=0;cIdx<art[r].length;cIdx++){
-  const ch=art[r][cIdx]||".";
+ const art=pic.art;
+ const sub=(depth>=3)?2:1;                 // 深度 3 起每像素拆 4 块小砖
+ const bw=(8/sub)|0, bh=(8/sub)|0;
+ const cols=art[0].length*sub, rows=art.length*sub;
+ const ox=((CFG.W-cols*bw)/2)|0, oy=52;
+ for(let r=0;r<art.length;r++)for(let c=0;c<art[0].length;c++){
+  const ch=art[r][c]||'.';
   if(ch===".") continue;
-  const brick={ x:ox+cIdx*bw, y:oy+r*bh, w:bw, h:bh,
-   hp:1, tough:false, metal:false, flash:0, dead:false,
-   col:(ch==="2")?pic.accent:pic.main };
-  if(depth>=3&&Math.random()<0.02){ brick.metal=true; brick.col="#757161"; }
-  else if(depth>=2&&ch==="2"&&Math.random()<0.5){ brick.tough=true; brick.hp=2; }
-  G.bricks.push(brick);
+  const main=(ch==="2")?pic.accent:pic.main;
+  const isMetal=(depth>=4&&Math.random()<0.015);
+  for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
+   const brick={ x:ox+c*bw+sx*bw, y:oy+r*bh+sy*bh, w:bw, h:bh,
+    hp:(ch==='2')?2:1, tough:(ch==='2'), metal:isMetal,
+    flash:0, dead:false, col:isMetal?"#757161":main };
+   if(brick.metal){ brick.hp=Infinity; }
+   G.bricks.push(brick);
+  }
  }
  return breakableLeft();
 }
