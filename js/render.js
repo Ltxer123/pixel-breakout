@@ -62,7 +62,7 @@ function render(){
  // 砖块
  for(const k of G.bricks){
   if(k.dead) continue;
-  const img=brick8(k.col,(k.tough&&k.hp===1),k.metal);
+  const img=brick8(k.col,(k.tough&&k.hp===1),k.metal,k.w);
  }
 
  // 白色残影
