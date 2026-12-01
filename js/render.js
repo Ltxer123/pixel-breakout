@@ -59,10 +59,23 @@ function render(){
  c.fillRect(0,CFG.TOP,2,CFG.H-CFG.TOP);
  c.fillRect(CFG.W-2,CFG.TOP,2,CFG.H-CFG.TOP);
 
- // 砖块
+ // 马赛克底板（灌浆缝色，让每块砖独立可见）
+ if(G.picRect){
+  c.fillStyle='#c9b184';
+  c.fillRect(G.picRect.x,G.picRect.y,G.picRect.w,G.picRect.h);
+ }
+
+ // 砖块（v=同色微差变体，一块一块独立可辨）
  for(const k of G.bricks){
   if(k.dead) continue;
-  const img=brick8(k.col,(k.tough&&k.hp===1),k.metal,k.w);
+  const img=brick8(k.col,(k.tough&&k.hp===1),k.metal,k.w,k.v);
+  c.drawImage(img,k.x,k.y);
+  if(k.flash>0){   // 硬砖受击白闪
+   c.globalAlpha=Math.min(1,k.flash/0.12)*0.9;
+   c.fillStyle='#ffffff';
+   c.fillRect(k.x,k.y,k.w,k.h);
+   c.globalAlpha=1;
+  }
  }
 
  // 白色残影
