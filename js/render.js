@@ -19,12 +19,6 @@ function render(){
  const c=CTX;
  c.fillStyle='#140c1c';
  c.fillRect(0,0,CFG.W,CFG.H);
- // 深度 1：本次远征的守护者画像（背景展示）
- if(G.depth===1&&ARTWORKS&&ARTWORKS[G.artIdx]){
-  c.globalAlpha=0.15;
-  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-72,CFG.TOP+22,144,144);
-  c.globalAlpha=1;
- }
  if(!G.paddle) return;
  const amp=(G.shakeT>0)?G.shakeAmp:0;
  const sx=Math.round((Math.random()*2-1)*amp);
@@ -38,7 +32,6 @@ function render(){
   c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
   c.fillRect(0,0,CFG.W,CFG.H);
   c.globalAlpha=a;
-  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-70,CFG.H*0.26,140,140);
   c.globalAlpha=1;
   txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
  }
@@ -69,17 +62,7 @@ function render(){
  // 砖块
  for(const k of G.bricks){
   if(k.dead) continue;
-  let img;
-  if(k.metal) img=SPRITES.brickMetal;
-  else if(k.tough&&k.hp===1) img=SPRITES.bricksDam[k.ci];
-  else img=SPRITES.bricks[k.ci];
-  c.drawImage(img,k.x,k.y);
-  if(k.flash>0){
-   c.globalAlpha=0.85;
-   c.fillStyle='#ffffff';
-   c.fillRect(k.x,k.y,k.w,k.h);
-   c.globalAlpha=1;
-  }
+  const img=brick8(k.col,(k.tough&&k.hp===1),k.metal);
  }
 
  // 白色残影
@@ -205,7 +188,6 @@ function render(){
   c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
   c.fillRect(0,0,CFG.W,CFG.H);
   c.globalAlpha=a;
-  c.drawImage(ARTWORKS[G.artIdx],CFG.W/2-70,CFG.H*0.26,140,140);
   c.globalAlpha=1;
   txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
  }
