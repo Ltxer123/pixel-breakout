@@ -31,37 +31,35 @@ function shade(hex,amt){
 }
 
 /* 8×8 小砖：渐变 + 高光/阴影 + 裂纹/铆钉 */
-function makeBrick8(col,damaged,metal){
- const c=document.createElement('canvas'); c.width=8; c.height=8;
- const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,0,8);
- g.addColorStop(0,shade(col,0.32));
- g.addColorStop(0.55,col);
- g.addColorStop(1,shade(col,-0.26));
- x.fillStyle=g; x.fillRect(0,0,8,8);
- x.fillStyle=shade(col,0.5);  x.fillRect(0,0,8,1);
- x.fillStyle=shade(col,-0.42); x.fillRect(0,7,8,1); x.fillRect(7,0,1,8);
- if(damaged){
-  x.fillStyle='rgba(20,12,28,0.9)';
-  x.fillRect(1,3,2,1); x.fillRect(5,2,1,2); x.fillRect(4,5,2,1);
+function makeBrick8(col,damaged,metal,s){
+ s=s||8;
+ const c=document.createElement('canvas'); c.width=s; c.height=s;
+ const x=c.getContext("2d");
+ const g=x.createLinearGradient(0,0,0,s);
+ g.addColorStop(0,shade(col,0.18));
+ g.addColorStop(0.6,col);
+ g.addColorStop(1,shade(col,-0.15));
+ x.fillStyle=g; x.fillRect(0,0,s,s);
+ x.fillStyle=shade(col,0.4);  x.fillRect(0,0,s,1);
+ x.fillStyle=shade(col,-0.3); x.fillRect(0,s-1,s,1);
+ if(damaged&&s>=4){
+  x.fillStyle="rgba(20,12,28,0.85)";
+  x.fillRect(1,(s/2)|0,2,1); x.fillRect(s-3,(s/2)|0,2,1); x.fillRect((s/2)|0,1,1,2);
  }
- if(metal){
-  x.fillStyle='#140c1c';
-  x.fillRect(1,1,1,1); x.fillRect(6,1,1,1); x.fillRect(1,6,1,1); x.fillRect(6,6,1,1);
-  x.fillStyle=shade(col,0.25); x.fillRect(3,1,2,6);
+ if(metal&&s>=4){
+  x.fillStyle="#140c1c";
+  x.fillRect(1,1,1,1); x.fillRect(s-2,1,1,1); x.fillRect(1,s-2,1,1); x.fillRect(s-2,s-2,1,1);
+  x.fillStyle=shade(col,0.3); x.fillRect((s/2)|0,1,1,s-2);
  }
  return c;
 }
 
-function makeSprite(rows){
- const h=rows.length, w=rows[0].length;
- const c=document.createElement('canvas'); c.width=w; c.height=h;
- const x=c.getContext('2d');
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const ch=rows[j][i];
-  if(ch!=='.'&&PAL[ch]){ x.fillStyle=PAL[ch]; x.fillRect(i,j,1,1); }
- }
- return c;
+/* 砖块缓存：按颜色+尺寸取用 */
+function brick8(col,damaged,metal,s){
+ s=s||8;
+ const key=col+"|"+s+(damaged?"D":"")+(metal?"M":"");
+ if(!SPRITES.b8[key]) SPRITES.b8[key]=makeBrick8(col,damaged,metal,s);
+ return SPRITES.b8[key];
 }
 
 function makePill(col,glyph){
@@ -74,7 +72,6 @@ function makePill(col,glyph){
  return c;
 }
 
-/* 3×5 迷你数字字体 */
 const MINI={
 '0':["111","101","101","101","111"],
 '1':["010","110","010","010","111"],
@@ -146,11 +143,4 @@ function buildSprites(){
  SPRITES.pills.multi=makePill('#d04648',SPRITES.glyphM);
  SPRITES.pills.slow=makePill('#597dce',SPRITES.glyphS);
  SPRITES.pills.life=makePill('#dad45e',SPRITES.glyphL);
-}
-
-/* 8×8 砖块缓存：按颜色取用 */
-function brick8(col,damaged,metal){
- const key=col+(damaged?'|D':'')+(metal?'|M':'');
- if(!SPRITES.b8[key]) SPRITES.b8[key]=makeBrick8(col,damaged,metal);
- return SPRITES.b8[key];
 }
