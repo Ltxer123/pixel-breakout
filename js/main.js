@@ -126,7 +126,7 @@ try{ AudioSys.muted=localStorage.getItem('pxb_mute')==='1'; }catch(err){}
 try{ G.stats=JSON.parse(localStorage.getItem('pxb_stats')||'null')||{}; }catch(err){ G.stats={}; }
 G.stats.maxCombo=G.stats.maxCombo||0; G.stats.games=G.stats.games||0;
 resetGame();
- (function(){
+ (function(){ try{
   const pic=PICTURES[G.picIdx%PICTURES.length];
   const cv=document.getElementById('artCv');
   const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
@@ -137,7 +137,7 @@ resetGame();
    c2.fillRect(cI*3,r*3,3,3);
   }
   document.getElementById('artName').textContent='本次图案：'+pic.name;
- })();
+ }catch(err){} })();
 G.mode='menu';
 refreshMenu();
 
