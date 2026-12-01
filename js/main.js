@@ -120,23 +120,24 @@ function loop(now){
 /* ---------------- 启动 ---------------- */
 
 buildSprites();
-buildArtworks();
-G.artIdx=(Math.random()*ARTWORKS.length)|0;
-(function(){
- const cv=document.getElementById('artCv');
- if(cv&&cv.getContext){
-  const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
-  c2.drawImage(ARTWORKS[G.artIdx],0,0);
- }
- const nm=document.getElementById('artName');
- if(nm) nm.textContent='守护者 No.'+String(G.artIdx+1).padStart(2,'0');
-})();
 try{ G.best=+(localStorage.getItem('pxb_best')||0); }catch(err){ G.best=0; }
 try{ G.bestLv=+(localStorage.getItem('pxb_bestLv')||1); }catch(err){ G.bestLv=1; }
 try{ AudioSys.muted=localStorage.getItem('pxb_mute')==='1'; }catch(err){}
 try{ G.stats=JSON.parse(localStorage.getItem('pxb_stats')||'null')||{}; }catch(err){ G.stats={}; }
 G.stats.maxCombo=G.stats.maxCombo||0; G.stats.games=G.stats.games||0;
 resetGame();
+ (function(){
+  const pic=PICTURES[G.picIdx%PICTURES.length];
+  const cv=document.getElementById('artCv');
+  const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
+  c2.fillStyle='#140c1c'; c2.fillRect(0,0,96,96);
+  for(let r=0;r<pic.art.length;r++)for(let cI=0;cI<pic.art[r].length;cI++){
+   const ch=pic.art[r][cI]; if(ch==='.') continue;
+   c2.fillStyle=(ch==='2')?pic.accent:pic.main;
+   c2.fillRect(cI*3,r*3,3,3);
+  }
+  document.getElementById('artName').textContent='本次图案：'+pic.name;
+ })();
 G.mode='menu';
 refreshMenu();
 
