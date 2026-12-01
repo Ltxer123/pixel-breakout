@@ -182,15 +182,6 @@ function render(){
 
  c.restore();
 
- // 开局守护者横幅（渐隐）
- if(G.artIntro>0){
-  const a=Math.min(0.9,G.artIntro/2.5*1.8);
-  c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
-  c.fillRect(0,0,CFG.W,CFG.H);
-  c.globalAlpha=a;
-  c.globalAlpha=1;
-  txt(c,'守护者 No.'+String(G.artIdx+1).padStart(2,'0'),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
- }
  if(G.finale){
   c.fillStyle='#0a060e';
   c.fillRect(0,0,CFG.W,14);
