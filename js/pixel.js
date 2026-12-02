@@ -93,15 +93,19 @@ const MINI={
 };
 function drawMiniText(c,s,x,y,color,scale){
  scale=scale||1;
- c.fillStyle=color; let cx=x;
- for(const ch of s){
-  const g=MINI[ch];
-  if(!g){ cx+=2*scale; continue; }
-  for(let j=0;j<5;j++){ const row=g[j];
-   for(let i=0;i<3;i++) if(row[i]==='1') c.fillRect(cx+i*scale,y+j*scale,scale,scale);
+ const draw=(col,ox,oy)=>{
+  c.fillStyle=col; let cx=x+ox;
+  for(const ch of s){
+   const g=MINI[ch];
+   if(!g){ cx+=2*scale; continue; }
+   for(let j=0;j<5;j++){ const row=g[j];
+    for(let i=0;i<3;i++) if(row[i]==='1') c.fillRect(cx+i*scale,y+oy+j*scale,scale,scale);
+   }
+   cx+=4*scale;
   }
-  cx+=4*scale;
- }
+ };
+ draw('rgba(74,47,29,0.85)',scale,scale);   /* 投影：浅色底上保持可读 */
+ draw(color,0,0);
 }
 
 /* ---------------- 素材表 ---------------- */
@@ -119,12 +123,20 @@ const ICON_FIRE=["....99..","...996..","..9966..",".996666.",".96666e.",".9666ee
 const GLYPH_STAR=["..f..",".fff.","fffff",".f.f.","f...f"];
 const GLYPH_DOTS=[".ff..ff.",".ff..ff.","........","...ff...","...ff..."];
 
-function makeCircle(body,core){
+/* 圆形球体：可选 1px 暗色描边（浅色背景上保证球可见） */
+function makeCircle(body,core,outline){
  const c=document.createElement('canvas'); c.width=7; c.height=7;
  const x=c.getContext('2d');
  const mask=['..###..','.#####.','#######','#######','#######','.#####.','..###..'];
+ const inside=(i,j)=> j>=0&&j<7&&i>=0&&i<7&&mask[j][i]==='#';
+ const edge=(i,j)=> !inside(i-1,j)||!inside(i+1,j)||!inside(i,j-1)||!inside(i,j+1);
+ if(outline){ x.fillStyle=outline;
+  for(let j=0;j<7;j++)for(let i=0;i<7;i++)
+   if(mask[j][i]==='#'&&edge(i,j)) x.fillRect(i,j,1,1);
+ }
  x.fillStyle=body;
- for(let j=0;j<7;j++)for(let i=0;i<7;i++) if(mask[j][i]==='#') x.fillRect(i,j,1,1);
+ for(let j=0;j<7;j++)for(let i=0;i<7;i++)
+  if(mask[j][i]==='#'&&(outline?!edge(i,j):true)) x.fillRect(i,j,1,1);
  x.fillStyle=core;
  x.fillRect(2,2,3,3);
  return c;
@@ -142,10 +154,10 @@ function buildSprites(){
  SPRITES.iconMulti=makeSprite(GLYPH_DOTS);
  SPRITES.iconSlow=makeSprite(GLYPH_S);
  SPRITES.iconCombo=makeSprite(GLYPH_STAR);
- SPRITES.ball=makeCircle('#deeed6','#6dc2ca');
- SPRITES.ballFire=makeCircle('#d04648','#d27d2c');
+ SPRITES.ball=makeCircle('#deeed6','#6dc2ca','#3f2c18');
+ SPRITES.ballFire=makeCircle('#d04648','#d27d2c','#4a2018');
  SPRITES.ballWhite=makeCircle('#ffffff','#ffffff');
- SPRITES.orb=makeCircle('#dad45e','#ffffff');
+ SPRITES.orb=makeCircle('#dad45e','#ffffff','#8a6a10');
  SPRITES.pills.wide=makePill('#6dc2ca',SPRITES.glyphW);
  SPRITES.pills.multi=makePill('#d04648',SPRITES.glyphM);
  SPRITES.pills.slow=makePill('#597dce',SPRITES.glyphS);
