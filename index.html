@@ -5,50 +5,50 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>像素打砖块 · 无尽下压</title>
 <style>
-html,body{margin:0;padding:0;height:100%;background:#140c1c;overflow:hidden;
+html,body{margin:0;padding:0;height:100%;background:#bfe0e8;overflow:hidden;
  font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
  touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-#game{image-rendering:pixelated;image-rendering:crisp-edges;background:#140c1c}
+#game{image-rendering:pixelated;image-rendering:crisp-edges;background:#cfe9ee}
 #overlay{position:fixed;inset:0;pointer-events:none;z-index:5}
 .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
- background:rgba(12,7,16,.78);color:#deeed6}
+ background:rgba(150,190,200,.62);color:#6b4a2f}
 .hidden{display:none!important}
-.panel{background:#1b1226;border:3px solid #deeed6;box-shadow:0 0 0 3px #140c1c,8px 8px 0 rgba(0,0,0,.45);
+.panel{background:#fff8e8;border:3px solid #d98d4a;box-shadow:0 0 0 3px #d9bd8e,8px 8px 0 rgba(0,0,0,.15);
  padding:26px 36px;text-align:center;max-width:min(92vw,470px);max-height:90vh;overflow:auto;touch-action:pan-y}
-h1{margin:0;font-size:34px;letter-spacing:6px;text-shadow:3px 3px 0 #6dc2ca}
-h2{margin:0 0 14px;font-size:22px;letter-spacing:4px}
-.sub{margin:8px 0 18px;font-size:12px;letter-spacing:5px;color:#d27d2c}
-.help{font-size:14px;line-height:1.9;color:#a9b7c6;margin-bottom:18px}
-.help b{color:#dad45e}
+h1{margin:0;font-size:34px;letter-spacing:6px;color:#6b4a2f;text-shadow:3px 3px 0 #e2a35c}
+h2{margin:0 0 14px;font-size:22px;letter-spacing:4px;color:#6b4a2f}
+.sub{margin:8px 0 18px;font-size:12px;letter-spacing:5px;color:#c07830}
+.help{font-size:14px;line-height:1.9;color:#7a5c40;margin-bottom:18px}
+.help b{color:#b07210}
 .btn{font-family:inherit;font-size:17px;letter-spacing:3px;padding:12px 34px;cursor:pointer;
- background:#d04648;color:#fff;border:0;box-shadow:0 5px 0 #442434;font-weight:700}
+ background:#d04648;color:#fff;border:0;box-shadow:0 5px 0 #93402e;font-weight:700}
 .btn:hover{filter:brightness(1.1)}
-.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #442434}
-.btn2{background:#241631;color:#deeed6;box-shadow:0 5px 0 #140c1c;border:2px solid #757161}
-.btn2:hover{filter:none;border-color:#dad45e}
-#artCv{width:120px;height:120px;image-rendering:pixelated;border:3px solid #757161;
- box-shadow:0 0 0 3px #140c1c,4px 4px 0 rgba(0,0,0,.4);margin:8px 0 2px}
-#artName{font-size:12px;color:#dad45e;margin:6px 0 0;letter-spacing:2px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #93402e}
+.btn2{background:#f3e6c8;color:#6b4a2f;box-shadow:0 5px 0 #d9bd8e;border:2px solid #b98d5c}
+.btn2:hover{filter:none;border-color:#d98d4a}
+#artCv{width:120px;height:120px;image-rendering:pixelated;border:3px solid #b98d5c;
+ box-shadow:0 0 0 3px #d9bd8e,4px 4px 0 rgba(0,0,0,.12);margin:8px 0 2px}
+#artName{font-size:12px;color:#b07210;margin:6px 0 0;letter-spacing:2px}
 .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.tiny{font-size:11px;color:#757161;margin-top:14px;letter-spacing:1px}
-.best{font-size:13px;color:#dad45e;margin:12px 0 0}
-.red{color:#d04648;text-shadow:3px 3px 0 #140c1c}
-.gold{color:#dad45e}
+.tiny{font-size:11px;color:#a08055;margin-top:14px;letter-spacing:1px}
+.best{font-size:13px;color:#b07210;margin:12px 0 0}
+.red{color:#d04648;text-shadow:3px 3px 0 #d9bd8e}
+.gold{color:#b07210}
 .stats{font-size:16px;line-height:2;margin:14px 0}
-.stats b{color:#dad45e;font-size:21px}
-.record{color:#dad45e;font-size:16px;letter-spacing:3px;margin:4px 0 0;animation:blink 1s steps(2) infinite}
+.stats b{color:#b07210;font-size:21px}
+.record{color:#b07210;font-size:16px;letter-spacing:3px;margin:4px 0 0;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
-.bignum{font-size:44px;font-weight:700;color:#deeed6;margin:6px 0;text-shadow:3px 3px 0 #30346d}
+.bignum{font-size:44px;font-weight:700;color:#6b4a2f;margin:6px 0;text-shadow:3px 3px 0 #e2c084}
 #pickList{display:flex;flex-direction:column;gap:8px;margin:14px auto;max-width:410px}
-.srow{display:flex;align-items:center;gap:10px;background:#241631;border:2px solid #3a2b4a;
+.srow{display:flex;align-items:center;gap:10px;background:#fff6de;border:2px solid #e0c795;
  padding:8px 10px;text-align:left}
 .sicon{flex:0 0 auto}
 .sinfo{flex:1 1 auto;min-width:0}
-.sname{font-size:14px;font-weight:700;color:#deeed6}
-.sdesc{font-size:11px;color:#8595a1;margin-top:3px}
+.sname{font-size:14px;font-weight:700;color:#6b4a2f}
+.sdesc{font-size:11px;color:#9a7a50;margin-top:3px}
 .sbuy{font-family:inherit;font-size:13px;padding:8px 14px;background:#d04648;color:#fff;border:0;
- cursor:pointer;box-shadow:0 3px 0 #442434;font-weight:700;white-space:nowrap}
+ cursor:pointer;box-shadow:0 3px 0 #93402e;font-weight:700;white-space:nowrap}
 .sbuy:hover{filter:brightness(1.1)}
 </style>
 </head>
@@ -106,11 +106,11 @@ h2{margin:0 0 14px;font-size:22px;letter-spacing:4px}
  </div>
 </div>
 
-<script src="js/config.js?v=1796134056762"></script>
-<script src="js/pixel.js?v=1796134056762"></script>
-<script src="js/audio.js?v=1796134056762"></script>
-<script src="js/game.js?v=1796134056762"></script>
-<script src="js/render.js?v=1796134056762"></script>
-<script src="js/main.js?v=1796134056762"></script>
+<script src="js/config.js?v=1796175067590"></script>
+<script src="js/pixel.js?v=1796175067590"></script>
+<script src="js/audio.js?v=1796175067590"></script>
+<script src="js/game.js?v=1796175067590"></script>
+<script src="js/render.js?v=1796175067590"></script>
+<script src="js/main.js?v=1796175067590"></script>
 </body>
 </html>
