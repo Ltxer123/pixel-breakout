@@ -130,7 +130,7 @@ resetGame();
   const pic=PICTURES[G.picIdx%PICTURES.length];
   const cv=document.getElementById('artCv');
   const c2=cv.getContext('2d'); c2.imageSmoothingEnabled=false;
-  c2.fillStyle='#140c1c'; c2.fillRect(0,0,96,96);
+  c2.fillStyle='#cfe9ee'; c2.fillRect(0,0,96,96);
   for(let r=0;r<pic.art.length;r++)for(let cI=0;cI<pic.art[r].length;cI++){
    const ch=pic.art[r][cI];
    const cmap={'1':pic.main,'2':pic.accent,'3':pic.dark,'4':pic.light,'.':pic.bg||'#757161'};
