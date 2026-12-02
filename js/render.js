@@ -8,7 +8,7 @@ function txt(c,s,x,y,size,color,align,weight){
  c.font=(weight||'bold')+' '+size+'px "Microsoft YaHei","PingFang SC",sans-serif';
  c.textAlign=align||'left';
  c.textBaseline='top';
- c.fillStyle='rgba(20,12,28,0.9)';
+ c.fillStyle='rgba(74,47,29,0.9)';
  c.fillText(s,x+2,y+2);
  c.fillStyle=color;
  c.fillText(s,x,y);
@@ -17,7 +17,7 @@ function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 
 function render(){
  const c=CTX;
- c.fillStyle='#140c1c';
+ c.fillStyle='#cfe9ee';
  c.fillRect(0,0,CFG.W,CFG.H);
  if(!G.paddle) return;
  const amp=(G.shakeT>0)?G.shakeAmp:0;
@@ -29,11 +29,11 @@ function render(){
  // 开局守护者横幅（渐隐）
  if(G.artIntro>0){
   const a=Math.min(0.9,G.artIntro/2.5*1.8);
-  c.fillStyle='rgba(10,6,14,'+(0.55*a).toFixed(3)+')';
+  c.fillStyle='rgba(90,55,25,'+(0.55*a).toFixed(3)+')';
   c.fillRect(0,0,CFG.W,CFG.H);
   c.globalAlpha=a;
   c.globalAlpha=1;
-  txt(c,'图案：'+(G.picName||''),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#dad45e','center');
+  txt(c,'图案：'+(G.picName||''),CFG.W/2,Math.round(CFG.H*0.26)+150,14,'#fff1bf','center');
  }
  if(G.finale){
   const prog=1-G.finale.t/G.finale.dur;
@@ -52,9 +52,9 @@ function render(){
  }
 
  // 墙体
- c.fillStyle='#442434';
+ c.fillStyle='#e2a35c';
  c.fillRect(0,0,CFG.W,CFG.TOP);
- c.fillStyle='#757161';
+ c.fillStyle='#9c6b3c';
  c.fillRect(0,CFG.TOP-2,CFG.W,2);
  c.fillRect(0,CFG.TOP,2,CFG.H-CFG.TOP);
  c.fillRect(CFG.W-2,CFG.TOP,2,CFG.H-CFG.TOP);
@@ -117,7 +117,7 @@ function render(){
  // 冲击环
  for(const g of G.rings){
   c.globalAlpha=Math.min(1,g.life/g.max*2);
-  c.strokeStyle='#deeed6';
+  c.strokeStyle='#a06a30';
   c.lineWidth=1;
   c.strokeRect(Math.round(g.x-g.r),Math.round(g.y-g.r),
    Math.round(g.r*2),Math.round(g.r*2));
@@ -168,7 +168,7 @@ function render(){
   c.drawImage(SPRITES.orb,Math.round(o.x-5),Math.round(o.y-5),10,10);
  }
  const p=G.paddle, w=Math.round(p.wCur), hh=p.h+(p.squash>0?2:0);
- c.fillStyle='#8595a1';
+ c.fillStyle='#5d7a99';
  c.fillRect(Math.round(p.x-w/2),Math.round(p.y-hh/2),w,hh);
  c.fillRect(Math.round(p.x-w/2)+2,Math.round(p.y-1),w-4,2);
  if(p.laser){
@@ -196,7 +196,7 @@ function render(){
  c.restore();
 
  if(G.finale){
-  c.fillStyle='#0a060e';
+  c.fillStyle='#3a2412';
   c.fillRect(0,0,CFG.W,14);
   c.fillRect(0,CFG.H-14,CFG.W,14);
  }
@@ -219,26 +219,26 @@ function renderOverlay(){
   c.fillRect(0,0,OW,OH);
  }
 
- txt(c,'SCORE',12,10,10,'#8595a1');
- txt(c,String(G.score),12,22,22,'#deeed6');
+ txt(c,'SCORE',12,10,10,'#6b4526');
+ txt(c,String(G.score),12,22,22,'#4a2c15');
 
 
-  txt(c,'深度 '+G.depth,OW/2,10,16,'#6dc2ca','center');
+  txt(c,'深度 '+G.depth,OW/2,10,16,'#175f68','center');
   // 阶段进度条：当前编队清除进度
   const total=G.formationTotal||1;
   const frac=clamp(1-breakableLeft()/total,0,1);
-  c.fillStyle='rgba(109,194,202,0.25)';
+  c.fillStyle='rgba(23,95,104,0.22)';
   c.fillRect(OW/2-50,30,100,5);
-  c.fillStyle='#6dc2ca';
+  c.fillStyle='#175f68';
   c.fillRect(OW/2-50,30,Math.round(100*frac),5);
 
  if(G.combo>=3){
-  txt(c,'连击 ×'+G.combo,OW/2,34,18,'#dad45e','center');
+  txt(c,'连击 ×'+G.combo,OW/2,34,18,'#b07a10','center');
   if(G.comboT>0){
    const rr=Math.max(0,Math.min(1,G.comboT/CFG.COMBO_WINDOW));
-   c.fillStyle='rgba(218,212,94,0.25)';
+   c.fillStyle='rgba(176,122,16,0.22)';
    c.fillRect(OW/2-40,58,80,4);
-   c.fillStyle='#dad45e';
+   c.fillStyle='#b07a10';
    c.fillRect(OW/2-40,58,Math.round(80*rr),4);
   }
  }
@@ -248,7 +248,7 @@ function renderOverlay(){
   const size=Math.round(52-16*Math.min(1,k*2.2));
   const a=Math.min(1,G.stamp.t/(G.stamp.max*0.3));
   txt(c,G.stamp.txt,OW/2,Math.round(OH*0.24),size,
-   'rgba(218,212,94,'+a.toFixed(2)+')','center');
+   'rgba(150,95,10,'+a.toFixed(2)+')','center');
  }
 
  for(let i=0;i<G.lives;i++){
@@ -258,14 +258,14 @@ function renderOverlay(){
  if(G.mode==='play'&&G.balls.some(b=>b.stuck)){
   const a=0.5+0.35*Math.sin(performance.now()/280);
   txt(c,'点击 / 空格 发射',OW/2,Math.round(OH*0.72),14,
-   'rgba(222,238,214,'+a.toFixed(2)+')','center');
+   'rgba(60,40,20,'+a.toFixed(2)+')','center');
  }
 
  if(G.toast&&G.toast.t>0)
-  txt(c,G.toast.txt,OW/2,Math.round(OH*0.3),18,'#dad45e','center');
+  txt(c,G.toast.txt,OW/2,Math.round(OH*0.3),18,'#b07a10','center');
 
  if(G.showFps) txt(c,(G.fpsVal||0)+' FPS',OW-12,OH-24,11,
-  'rgba(222,238,214,0.55)','right');
+  'rgba(60,40,20,0.55)','right');
 
  if(G.mode==='play'&&G.lives===1){
   const a=0.18+0.12*Math.sin(performance.now()/220);
