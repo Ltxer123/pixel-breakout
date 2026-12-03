@@ -69,8 +69,7 @@ function spawnFormation(depth){
   const ox=((CFG.W-cols*cw)/2)|0, oy=CFG.BRICK.oy;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
    const ch=art[r][c]||'.';
-   const cmap={"1":pic.main,"2":pic.accent,"3":pic.dark,"4":pic.light,".":pic.bg||pic.light};
-   const bc=cmap[ch]||pic.main;
+   const bc=(ch==='.')?(pic.bg||BG_TILE):(pic.map[ch]||pic.map['1']);
    const isMetal=(depth>=4&&Math.random()<0.008);   /* 满铺后砖数增多，降概率保持金属密度 */
    for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
     const brick={ x:ox+c*cw+sx*bw, y:oy+r*chh+sy*bh, w:bw, h:bh,
