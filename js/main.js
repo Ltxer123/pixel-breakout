@@ -133,8 +133,8 @@ resetGame();
   c2.fillStyle='#cfe9ee'; c2.fillRect(0,0,96,96);
   for(let r=0;r<pic.art.length;r++)for(let cI=0;cI<pic.art[r].length;cI++){
    const ch=pic.art[r][cI];
-   const cmap={'1':pic.main,'2':pic.accent,'3':pic.dark,'4':pic.light,'.':pic.bg||'#757161'};
-   c2.fillStyle=cmap[ch]||pic.main;
+   const cmap=pic.map||{};
+   c2.fillStyle=(ch==='.')?(pic.bg||BG_TILE):(cmap[ch]||cmap['1']);
    c2.fillRect(cI*4,r*4,4,4);
   }
   document.getElementById('artName').textContent='本次图案：'+pic.name;
