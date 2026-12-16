@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>audio-check</title></head><body>
+<script src="../js/audio.js"></script>
+<script>
+const log = [];
+try {
+  AudioSys.unlock();
+  if (!AudioSys.ctx) throw new Error('AudioContext 未创建');
+  const calls = ['brick', 'brick', 'brick', 'paddle', 'stone', 'wall', 'crack', 'power', 'laser', 'life', 'buy', 'milestone', 'lose', 'over', 'clear', 'click', 'boom', 'horn', 'finale'];
+  for (const c of calls) { AudioSys[c](5); }
+  // 连击音阶：从 1 到 20 逐级，确认封顶不炸
+  for (let i = 0; i < 20; i++) AudioSys.brick();
+  log.push('mel=' + AudioSys.mel);
+  log.push('OK 全部音效调用无异常');
+} catch (e) { log.push('ERR ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]); }
+document.body.insertAdjacentHTML('beforeend', '<pre id="r">' + log.join(' | ') + '</pre>');
+document.title = log.join(' | ');
+</script>
+</body></html>

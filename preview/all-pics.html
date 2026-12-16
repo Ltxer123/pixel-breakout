@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#cfe9ee;font-family:"Microsoft YaHei",sans-serif}
+.grid{display:grid;grid-template-columns:repeat(4,auto);gap:14px;padding:18px;justify-content:start}
+.cell{background:#fff8e8;border:3px solid #9c6b3c;padding:8px;text-align:center;box-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.cell canvas{image-rendering:pixelated;display:block;margin:0 auto 6px}
+.name{font-size:13px;font-weight:700;color:#4a3420;letter-spacing:1px}
+.tip{font-size:11px;color:#7a5a3a;margin-top:2px}
+</style></head><body>
+<div class="grid" id="g"></div>
+<script src="js/config.js"></script>
+<script>
+const g=document.getElementById("g");
+const BOX=176;
+for(const p of PICTURES){
+ const rows=p.art.length, cols=p.art[0].length;
+ const cell=Math.max(1,Math.floor(BOX/Math.max(cols,rows)));
+ const d=document.createElement("div"); d.className="cell";
+ const cv=document.createElement("canvas"); cv.width=cols*cell; cv.height=rows*cell;
+ const c=cv.getContext("2d"); c.imageSmoothingEnabled=false;
+ const cmap=Object.assign({},p.map,{".":(p.bg||BG_TILE)});
+ for(let r=0;r<rows;r++)for(let x=0;x<cols;x++){
+  const col=cmap[p.art[r][x]]||p.map["1"];
+  c.fillStyle=col; c.fillRect(x*cell,r*cell,cell,cell);
+ }
+ const n=document.createElement("div"); n.className="name"; n.textContent=p.name;
+ const t=document.createElement("div"); t.className="tip"; t.textContent=cols+"×"+rows+" · "+cols*rows+" 砖";
+ d.appendChild(cv); d.appendChild(n); d.appendChild(t); g.appendChild(d);
+}
+</script>
+</body></html>

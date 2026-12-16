@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>shot harness</title>
+<style>html,body{margin:0;padding:0;background:#bfe0e8;overflow:hidden}#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}#game{image-rendering:pixelated}#overlay{display:none}</style>
+</head>
+<body>
+<div id="stage"><canvas id="game" width="270" height="440"></canvas></div>
+<canvas id="overlay"></canvas>
+<div id="menuScreen" class="screen hidden"><div class="panel"><button id="btnStart"></button></div></div>
+<div id="pickScreen" class="screen hidden"><div id="pickTitle"></div><div id="pickList"></div></div>
+<div id="overScreen" class="screen hidden"><div id="goScore"></div><div id="goStats"></div><div id="goRecord"></div><div id="btnAgain"></div><div id="btnHome"></div></div>
+<div id="pauseScreen" class="screen hidden"><div id="btnResume"></div></div>
+<script src="js/config.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+<script>
+window.addEventListener('load',function(){
+ try{
+  startRun(); if(G.mode==='route') applyRoute('fire1');
+  var q=new URLSearchParams(location.search);
+  var pic=parseInt(q.get('pic')||'4',10);
+  if(!isNaN(pic)){ G.picDeck=[pic]; }   /* spawnFormation 内部会 nextPicture() 弹出 */
+  var d=parseInt(q.get('depth')||'1',10);
+  if(G.finale) G.finale=null;
+  G.formationTotal=spawnFormation(isNaN(d)?1:d);
+  G.artIntro=0; G.toast=null;
+  render();
+  document.title='SHOT_OK '+G.picName+' bricks='+G.bricks.length;
+ }catch(e){ document.title='ERR:'+e.message; }
+});
+</script>
+</body>
+</html>

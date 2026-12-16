@@ -1,0 +1,13 @@
+# 工具链二进制，55MB，不进仓库
+tools/cloudflared.exe
+*.exe
+
+# 依赖 / 缓存
+node_modules/
+.cache/
+*.log
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

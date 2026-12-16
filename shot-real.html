@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>真实砖块渲染 · 全部图案</title>
+<style>
+html,body{margin:0;padding:0;background:#cfe9ee;font-family:"Microsoft YaHei",sans-serif}
+.grid{display:grid;grid-template-columns:repeat(5,auto);gap:16px;padding:20px;justify-content:center}
+.cell{background:#fff8e8;border:3px solid #9c6b3c;padding:10px;text-align:center;box-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.cell canvas{image-rendering:pixelated;display:block;margin:0 auto 6px}
+.name{font-size:14px;font-weight:700;color:#4a3420;letter-spacing:1px}
+.idx{font-size:11px;color:#8a6a48;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="grid" id="g"></div>
+<script src="js/config.js"></script>
+<script src="js/pixel.js"></script>
+<script>
+/* 用游戏真实渲染路径（brick8 精灵 + 灌浆底板 + 微差变体）画出全部图案 */
+buildSprites();
+const g=document.getElementById("g");
+PICTURES.forEach((p,pi)=>{
+ const d=document.createElement("div"); d.className="cell";
+ const cv=document.createElement("canvas"); cv.width=24*11; cv.height=24*11;
+ const c=cv.getContext("2d"); c.imageSmoothingEnabled=false;
+ c.fillStyle="#c9b184"; c.fillRect(0,0,cv.width,cv.height);
+ const art=p.art, cw=11, ch=11;
+ for(let r=0;r<art.length;r++)for(let x=0;x<art[r].length;x++){
+  const k=art[r][x]||'.';
+  const bc=(k==='.')?(p.bg||BG_TILE):(p.map[k]||p.map['1']);
+  const v=((r*7+x*13)%3)-1;
+  const img=brick8(bc,(k==='2'),false,11,v);
+  c.drawImage(img,x*cw,r*ch);
+ }
+ const n=document.createElement("div"); n.className="name"; n.textContent=p.name;
+ const ix=document.createElement("div"); ix.className="idx"; ix.textContent="#"+(pi+1);
+ d.appendChild(cv); d.appendChild(n); d.appendChild(ix); g.appendChild(d);
+});
+</script>
+</body>
+</html>

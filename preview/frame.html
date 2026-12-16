@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>帧预览 · 大砖块背景</title>
+<style>html,body{margin:0;background:#000;display:flex;gap:8px;padding:8px}
+canvas{display:block;width:270px;height:440px}</style>
+</head><body>
+<canvas id="c0" width="270" height="440"></canvas>
+<canvas id="c1" width="270" height="440"></canvas>
+<canvas id="c2" width="270" height="440"></canvas>
+<canvas id="c3" width="270" height="440"></canvas>
+<canvas id="c4" width="270" height="440"></canvas>
+<script src="../js/config.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/render.js"></script>
+<script>
+/* 只做静态帧：把每幅图案摆进场地画一次，用来目视检查浅底图案 + 深色大砖块背景 */
+let CTX=null;
+const err=document.createElement('pre');
+err.id='err'; err.style.color='#f66'; document.body.appendChild(err);
+try{
+buildSprites();
+const NAMES=['汤姆(照片)','哆啦','小新','老鼠','龙猫'];
+NAMES.forEach((n,i)=>{
+ const cv=document.getElementById('c'+i);
+ CTX=cv.getContext('2d');
+ CTX.imageSmoothingEnabled=false;
+ resetGame();
+ G.mode='play';
+ G.picDeck=[PICTURES.findIndex(p=>p.name===n)];
+ spawnFormation(1);
+ G.artIntro=0;
+ render();
+});
+err.textContent='RENDER OK bricks='+G.bricks.length+' pic='+G.picName;
+}catch(e){ err.textContent='ERR '+e.message; }
+</script>
+</body></html>

@@ -1,0 +1,1 @@
+npx @liustack/modlens analyze -i "D:\???\pixel-breakout\preview\all-pics.png" -p openai --prompt "This is a 5x6 grid of pixel-art animals, each in a brown frame with a Chinese label below. List them in reading order (row by row, left to right), one per line, like: 1) ?? - orange cat with pointy ears / 2) ?? - gray cat. Be specific about the animal you see and its colors."
